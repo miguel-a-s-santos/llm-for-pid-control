@@ -30,7 +30,9 @@ Develop a language-model-based supervisory system capable of analyzing the dynam
   fixed-step simulation with exact dead time (`simulation.py`), performance
   metrics (`metrics.py`), stability margins and closed-loop poles
   (`stability.py`) and classical tuning rules (`tuning.py`).
-- `src/llm/`: LLM integration and supervisory logic.
+- `src/llm/`: LLM backends (`providers.py`), structured prompts with JSON
+  output (`prompts.py`) and the iterative supervisor with guardrails
+  (`supervisor.py`).
 - `experiments/`: Simulation experiments.
 - `results/`: Experimental results.
 - `tests/`: Automated tests.
@@ -47,6 +49,25 @@ python experiments/baseline_pid.py     # classical baseline -> results/baseline/
 The baseline experiment tunes each benchmark plant with Ziegler-Nichols
 (closed loop and reaction curve) and Tyreus-Luyben, then writes metric tables
 (CSV/JSON/Markdown) and Spanish-labelled figures for the slides.
+
+### LLM supervisor
+
+```bash
+python experiments/llm_supervisor.py --backend heuristic            # offline, no key
+python experiments/llm_supervisor.py --backend anthropic            # Claude (ant auth login or ANTHROPIC_API_KEY)
+python experiments/llm_supervisor.py --backend gemini --model <id>  # GEMINI_API_KEY
+python experiments/llm_supervisor.py --backend openai --model <id>  # OPENAI_API_KEY
+python experiments/llm_supervisor.py --backend ollama --model <id>  # local model
+```
+
+Useful options: `--runs N` (repeatability), `--prompt-style minimal|expert`
+(prompt ablation), `--reveal-model` (give the transfer function instead of a
+black box), `--initial ZN-CL|ZN-OL|TL`, `--max-iterations`. Each run writes a
+JSON log and a figure to `results/supervisor/<backend>_<model>_<style>/`.
+
+Guardrails applied to every proposal: gain bounds (5x the initial tuning),
+at most a 3x change per gain per iteration, closed-loop stability (Padé
+poles) and a hard limit `Ms <= 3`. Rejected proposals are fed back to the LLM.
 
 ### Benchmark plants
 
@@ -67,5 +88,5 @@ The baseline experiment tunes each benchmark plant with Ziegler-Nichols
 
 ## Status
 
-Stage 1 done (simulation environment and classical baseline). Next: LLM
-supervisor with guardrails.
+Stages 1 and 2 done (simulation, classical baseline, LLM supervisor with
+guardrails). Next: comparative experiments.
