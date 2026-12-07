@@ -69,11 +69,26 @@ Any local server with an OpenAI-compatible endpoint works. Defaults:
 `localhost:8080`; `LLM_BASE_URL` overrides the address. Without `--model`, the
 first model the server lists is used. Give the server a context of at least
 8192 tokens (prompts reach ~2,500 tokens) and run the comparison with
-`--workers 1`, since a single GPU answers one request at a time. Example on a
-6 GB laptop GPU (Windows, llama.cpp CUDA build):
+`--workers 1`, since a single GPU answers one request at a time. Local
+answers are capped at 2048 tokens, a `<think>` block is ignored, and if the
+server rejects the JSON schema the client falls back to plain JSON mode.
+
+Recommended model for a 6 GB laptop GPU: Qwen3 4B Instruct 2507, Q4_K_M
+(~2.5 GB; no thinking mode, so answers are short and fast).
+
+*LM Studio* (Windows installer, no Ollama needed): search for
+`qwen3-4b-instruct-2507`, download Q4_K_M, load it with context length 8192
+and GPU offload at the maximum, then Developer > Start server (port 1234).
 
 ```bash
-llama-server -hf Qwen/Qwen3-4B-GGUF:Q4_K_M -ngl 99 -c 8192 -np 1 --jinja --reasoning-budget 0
+python experiments/compare_methods.py --llm lmstudio --workers 1 --reuse-logs
+```
+
+*llama.cpp*: unzip the `bin-win-cuda-12.x-x64` release from
+github.com/ggml-org/llama.cpp/releases (or `winget install llama.cpp`), then
+
+```bash
+llama-server -hf lmstudio-community/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -ngl 99 -c 8192 -np 1 --jinja
 python experiments/compare_methods.py --llm llamacpp --workers 1 --reuse-logs
 ```
 
