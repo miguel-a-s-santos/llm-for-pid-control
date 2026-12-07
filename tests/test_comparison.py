@@ -57,7 +57,8 @@ def test_compare_end_to_end_with_llm_backend(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "make_client",
                         lambda backend, model=None, **kw: FakeLLM() if backend == "fake" else real_make(backend, model, **kw))
     out = mod.main(["--plants", "third_order_lag", "--llm", "fake", "--runs", "2",
-                    "--prompt-styles", "expert", "minimal", "--no-optimum", "--out", str(tmp_path)])
+                    "--prompt-styles", "expert", "minimal", "--no-optimum", "--workers", "2",
+                    "--out", str(tmp_path)])
     methods = {r["method"] for r in out["nominal"]}
     assert {"ZN lazo cerrado", "Heurístico (reglas)", "LLM fake:fake-1 [expert]",
             "LLM fake:fake-1 [minimal]"} <= methods
@@ -71,3 +72,16 @@ def test_compare_end_to_end_with_llm_backend(tmp_path, monkeypatch):
     logs = list((tmp_path / "logs").rglob("*.json"))
     assert len(logs) == 1 + 2 * 2
     assert json.loads(logs[0].read_text())["records"]
+    # Resuming reuses every log instead of calling the backend again.
+    calls = {"n": 0}
+
+    class CountingLLM(FakeLLM):
+        def propose(self, *a, **k):
+            calls["n"] += 1
+            return super().propose(*a, **k)
+
+    monkeypatch.setattr(mod, "make_client",
+                        lambda backend, model=None, **kw: CountingLLM() if backend == "fake" else real_make(backend, model, **kw))
+    mod.main(["--plants", "third_order_lag", "--llm", "fake", "--runs", "2", "--prompt-styles", "expert",
+              "minimal", "--no-optimum", "--reuse-logs", "--out", str(tmp_path)])
+    assert calls["n"] == 0

@@ -47,6 +47,7 @@ import math
 import re
 import statistics
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -152,17 +153,32 @@ def median_run(runs: list[SupervisionResult], spec: Specification) -> Supervisio
 
 
 # --------------------------------------------------------------- methods
-def run_supervisor(client, plant, spec, initial, style, reveal, max_iter, runs, log_dir, tag):
-    results = []
-    for k in range(1, runs + 1):
+def run_supervisor(client, plant, spec, initial, style, reveal, max_iter, runs, log_dir, tag,
+                   workers: int = 1, reuse: bool = False):
+    """Run ``runs`` independent supervisions (in parallel threads for remote
+    LLMs, whose calls are I/O bound). With ``reuse``, runs whose JSON log
+    already exists are loaded instead of re-run, so an interrupted
+    experiment can be resumed."""
+
+    def one(k: int) -> SupervisionResult:
+        path = log_dir / tag / f"{plant.name}_run{k}.json"
+        if reuse and path.exists():
+            res = SupervisionResult.load(path)
+            print(f"  {tag} run {k}: loaded from log", flush=True)
+            return res
         sup = LLMSupervisor(client, spec, Guardrails.around(initial), prompt_style=style,
                             max_iterations=max_iter, reveal_model=reveal)
         res = sup.run(plant, initial)
-        res.save(log_dir / tag / f"{plant.name}_run{k}.json")
-        results.append(res)
+        res.save(path)
         print(f"  {tag} run {k}: iterations_to_spec={res.iterations_to_spec}, "
-              f"best={PIDGains(**res.best.gains)}, rejected={res.n_rejected}", flush=True)
-    return results
+              f"best={PIDGains(**res.best.gains)}, rejected={res.n_rejected}, "
+              f"errors={sum(r.status == 'error' for r in res.records)}", flush=True)
+        return res
+
+    if workers <= 1 or runs == 1:
+        return [one(k) for k in range(1, runs + 1)]
+    with ThreadPoolExecutor(max_workers=min(workers, runs)) as pool:
+        return list(pool.map(one, range(1, runs + 1)))
 
 
 def collect_methods(plant: Plant, spec: Specification, args, llm_clients) -> list[MethodOutcome]:
@@ -186,7 +202,8 @@ def collect_methods(plant: Plant, spec: Specification, args, llm_clients) -> lis
                 reveal = info == "revealed"
                 tag = re.sub(r"[^A-Za-z0-9_.-]+", "-", f"{label}_{style}_{info}")
                 runs = run_supervisor(client, plant, spec, initial, style, reveal,
-                                      args.max_iterations, args.runs, log_dir, tag)
+                                      args.max_iterations, args.runs, log_dir, tag,
+                                      workers=args.workers, reuse=args.reuse_logs)
                 rep = median_run(runs, spec)
                 name = f"LLM {label}"
                 if len(args.prompt_styles) > 1:
@@ -292,6 +309,10 @@ def main(argv: list[str] | None = None) -> dict:
     parser.add_argument("--information", nargs="+", default=["black-box"],
                         choices=["black-box", "revealed"])
     parser.add_argument("--max-iterations", type=int, default=10)
+    parser.add_argument("--workers", type=int, default=5,
+                        help="parallel LLM runs per configuration (remote backends)")
+    parser.add_argument("--reuse-logs", action="store_true",
+                        help="load runs whose JSON log already exists (resume an interrupted experiment)")
     parser.add_argument("--plants", nargs="*", default=list(BENCHMARK_SPECS))
     parser.add_argument("--no-optimum", action="store_true")
     parser.add_argument("--optimizer-evaluations", type=int, default=300)

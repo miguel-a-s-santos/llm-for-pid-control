@@ -176,6 +176,14 @@ class SupervisionResult:
         }
         return d
 
+    @classmethod
+    def load(cls, path: Path) -> "SupervisionResult":
+        """Rebuild a result from a JSON log written by :meth:`save`."""
+        data = _from_json(json.loads(Path(path).read_text()))
+        data.pop("summary", None)
+        data["records"] = [IterationRecord(**r) for r in data["records"]]
+        return cls(**data)
+
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(_json_safe(self.to_dict()), indent=2, ensure_ascii=False))
@@ -188,6 +196,18 @@ def _json_safe(obj: Any) -> Any:
         return {k: _json_safe(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [_json_safe(v) for v in obj]
+    return obj
+
+
+def _from_json(obj: Any) -> Any:
+    if obj == "inf":
+        return math.inf
+    if obj == "-inf":
+        return -math.inf
+    if isinstance(obj, dict):
+        return {k: _from_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_from_json(v) for v in obj]
     return obj
 
 

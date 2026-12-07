@@ -286,3 +286,16 @@ def test_structured_output_fallback(monkeypatch):
     reply = make_client("gemini").propose("s", "u", {})
     assert reply.data["kp"] == 4.0
     assert calls[-1]["response_format"] == {"type": "json_object"}
+
+
+def test_result_roundtrip(tmp_path, plants):
+    from llm.supervisor import SupervisionResult
+
+    p = plants["sopdt_underdamped"]
+    res = _supervisor(ScriptedClient([answer(1.9, 1.0, 0.9), answer(0.7, 0.36, 0.48)]), max_iterations=2).run(p, PIDGains(0.78, 0.35, 0.44))
+    res.save(tmp_path / "r.json")
+    back = SupervisionResult.load(tmp_path / "r.json")
+    assert back.best_iteration == res.best_iteration
+    assert back.records[1].status == "rejected" and back.records[1].metrics is None
+    assert back.records[2].metrics["settling_time"] == res.records[2].metrics["settling_time"]
+    assert back.n_llm_calls == 2 and back.n_rejected == 1

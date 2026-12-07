@@ -116,7 +116,8 @@ class OpenAICompatibleClient:
 
     def __init__(self, model: str, preset: str = "openai", base_url: str | None = None,
                  api_key: str | None = None, structured: bool = True,
-                 reasoning_effort: str | None = None, max_retries: int = 6) -> None:
+                 reasoning_effort: str | None = None, max_retries: int = 6,
+                 timeout: float = 180.0) -> None:
         import openai  # lazy import
 
         self._openai = openai
@@ -131,7 +132,7 @@ class OpenAICompatibleClient:
                     "(or LLM_KEY_FROM_PROXY=1 if a proxy injects the key)")
         # Generous retries: free and low tiers return 429 under rate limits.
         self.client = openai.OpenAI(base_url=base_url or cfg["base_url"], api_key=key,
-                                    max_retries=max_retries)
+                                    max_retries=max_retries, timeout=timeout)
         self.model = model
         self.preset = preset
         self.name = preset
