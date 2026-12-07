@@ -7,8 +7,8 @@ Available backends:
   ``claude-opus-5-5``). Credentials: ``ANTHROPIC_API_KEY`` or ``ant auth login``.
 * ``openai``     Any OpenAI-compatible chat endpoint through the ``openai``
   SDK. Presets: ``openai`` (OpenAI), ``gemini`` (Google AI Studio's
-  OpenAI-compatible endpoint, key in ``GEMINI_API_KEY``) and ``ollama``
-  (local models, no key).
+  OpenAI-compatible endpoint, key in ``GEMINI_API_KEY``, default model
+  ``gemini-3.8-flash``) and ``ollama`` (local models, no key).
 * ``heuristic``  Offline rule-based tuner that mimics an experienced engineer.
   Needs no network or key; used for tests, demos, and as a non-LLM
   reference in the experiments.
@@ -95,13 +95,18 @@ class AnthropicClient:
 
 # ------------------------------------------------------- OpenAI-compatible
 OPENAI_PRESETS = {
-    "openai": {"base_url": None, "key_env": "OPENAI_API_KEY"},
+    "openai": {"base_url": None, "key_env": "OPENAI_API_KEY", "default_model": None},
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "key_env": "GEMINI_API_KEY",
+        "default_model": "gemini-3.8-flash",
     },
-    "ollama": {"base_url": "http://localhost:11434/v1", "key_env": None},
+    "ollama": {"base_url": "http://localhost:11434/v1", "key_env": None, "default_model": None},
 }
+
+# Placeholder used when the key is injected by an outbound proxy (for example a
+# Claude Code cloud "network secret") instead of an environment variable.
+PROXY_KEY_PLACEHOLDER = "injected-by-proxy"
 
 
 class OpenAICompatibleClient:
@@ -110,32 +115,50 @@ class OpenAICompatibleClient:
     name = "openai"
 
     def __init__(self, model: str, preset: str = "openai", base_url: str | None = None,
-                 api_key: str | None = None, structured: bool = True) -> None:
+                 api_key: str | None = None, structured: bool = True,
+                 reasoning_effort: str | None = None, max_retries: int = 6) -> None:
         import openai  # lazy import
 
+        self._openai = openai
         cfg = OPENAI_PRESETS[preset]
         key = api_key or (os.environ.get(cfg["key_env"]) if cfg["key_env"] else "ollama")
         if not key:
-            raise RuntimeError(f"set {cfg['key_env']} to use the '{preset}' backend")
-        self.client = openai.OpenAI(base_url=base_url or cfg["base_url"], api_key=key)
+            if os.environ.get("LLM_KEY_FROM_PROXY"):
+                key = PROXY_KEY_PLACEHOLDER
+            else:
+                raise RuntimeError(
+                    f"set {cfg['key_env']} to use the '{preset}' backend "
+                    "(or LLM_KEY_FROM_PROXY=1 if a proxy injects the key)")
+        # Generous retries: free and low tiers return 429 under rate limits.
+        self.client = openai.OpenAI(base_url=base_url or cfg["base_url"], api_key=key,
+                                    max_retries=max_retries)
         self.model = model
         self.preset = preset
         self.name = preset
         self.structured = structured
+        self.reasoning_effort = reasoning_effort
 
     def propose(self, system: str, user: str, context: dict[str, Any]) -> LLMReply:
         kwargs: dict[str, Any] = {}
+        if self.reasoning_effort:
+            kwargs["reasoning_effort"] = self.reasoning_effort
         if self.structured:
             kwargs["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": "pid_proposal", "schema": RESPONSE_SCHEMA, "strict": True},
             }
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         t0 = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            **kwargs,
-        )
+        try:
+            response = self.client.chat.completions.create(model=self.model, messages=messages, **kwargs)
+        except self._openai.BadRequestError as exc:
+            if not self.structured or "response_format" not in str(exc):
+                raise
+            # Some OpenAI-compatible servers reject json_schema: fall back to
+            # plain JSON mode and rely on the prompt + parser.
+            self.structured = False
+            kwargs["response_format"] = {"type": "json_object"}
+            response = self.client.chat.completions.create(model=self.model, messages=messages, **kwargs)
         latency = time.perf_counter() - t0
         text = response.choices[0].message.content or ""
         usage = response.usage
@@ -228,6 +251,7 @@ def make_client(backend: str, model: str | None = None, **kwargs) -> LLMClient:
     if backend == "anthropic":
         return AnthropicClient(model=model or "claude-opus-5-5", **kwargs)
     if backend in OPENAI_PRESETS:
+        model = model or OPENAI_PRESETS[backend]["default_model"]
         if not model:
             raise ValueError(f"--model is required for the '{backend}' backend")
         return OpenAICompatibleClient(model=model, preset=backend, **kwargs)

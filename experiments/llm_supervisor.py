@@ -14,7 +14,7 @@ Examples::
     python experiments/llm_supervisor.py --backend anthropic
 
     # Gemini through its OpenAI-compatible endpoint (GEMINI_API_KEY)
-    python experiments/llm_supervisor.py --backend gemini --model <gemini-model-id>
+    python experiments/llm_supervisor.py --backend gemini            # gemini-3.8-flash
 
     # Local model through Ollama
     python experiments/llm_supervisor.py --backend ollama --model <ollama-model>
@@ -106,6 +106,8 @@ def main(argv: list[str] | None = None) -> list[SupervisionResult]:
                         choices=["heuristic", "anthropic", "openai", "gemini", "ollama"])
     parser.add_argument("--model", default=None, help="model id (required for openai/gemini/ollama)")
     parser.add_argument("--effort", default="medium", help="Claude effort level (anthropic backend)")
+    parser.add_argument("--reasoning-effort", default=None,
+                        help="reasoning_effort for OpenAI-compatible backends (Gemini: minimal|low|medium|high)")
     parser.add_argument("--plants", nargs="*", default=list(BENCHMARK_SPECS))
     parser.add_argument("--initial", default="ZN-CL", choices=["ZN-CL", "ZN-OL", "TL"])
     parser.add_argument("--prompt-style", default="expert", choices=PROMPT_STYLES)
@@ -119,7 +121,12 @@ def main(argv: list[str] | None = None) -> list[SupervisionResult]:
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
-    kwargs = {"effort": args.effort} if args.backend == "anthropic" else {}
+    if args.backend == "anthropic":
+        kwargs = {"effort": args.effort}
+    elif args.backend == "heuristic":
+        kwargs = {}
+    else:
+        kwargs = {"reasoning_effort": args.reasoning_effort}
     client = make_client(args.backend, args.model, **kwargs)
     tag = re.sub(r"[^A-Za-z0-9_.-]+", "-", f"{args.backend}_{client.model}_{args.prompt_style}")
     plants = benchmark_plants()

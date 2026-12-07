@@ -30,8 +30,12 @@ Examples::
     # With Claude, 5 runs, both prompt styles
     python experiments/compare_methods.py --llm anthropic --runs 5 --prompt-styles expert minimal
 
-    # With Gemini, black-box and model-revealed variants
-    python experiments/compare_methods.py --llm gemini:<model-id> --information black-box revealed
+    # With Gemini (default model gemini-3.8-flash; GEMINI_API_KEY), full ablation
+    python experiments/compare_methods.py --llm gemini --runs 5 \
+        --prompt-styles expert minimal --information black-box revealed
+
+    # Two Gemini models side by side
+    python experiments/compare_methods.py --llm gemini:gemini-3.8-flash --llm gemini:gemini-4-argon
 """
 
 from __future__ import annotations
@@ -281,6 +285,8 @@ def main(argv: list[str] | None = None) -> dict:
                         help="backend[:model], e.g. anthropic, anthropic:claude-opus-5-5, "
                              "gemini:<id>, openai:<id>, ollama:<id>. Repeatable.")
     parser.add_argument("--effort", default="medium", help="Claude effort level")
+    parser.add_argument("--reasoning-effort", default=None,
+                        help="reasoning_effort for OpenAI-compatible backends (Gemini: minimal|low|medium|high)")
     parser.add_argument("--runs", type=int, default=3, help="repetitions per LLM configuration")
     parser.add_argument("--prompt-styles", nargs="+", default=["expert"], choices=PROMPT_STYLES)
     parser.add_argument("--information", nargs="+", default=["black-box"],
@@ -297,7 +303,12 @@ def main(argv: list[str] | None = None) -> dict:
     llm_clients = []
     for item in args.llm:
         backend, _, model = item.partition(":")
-        kwargs = {"effort": args.effort} if backend == "anthropic" else {}
+        if backend == "anthropic":
+            kwargs = {"effort": args.effort}
+        elif backend == "heuristic":
+            kwargs = {}
+        else:
+            kwargs = {"reasoning_effort": args.reasoning_effort}
         client = make_client(backend, model or None, **kwargs)
         llm_clients.append((f"{backend}:{client.model}", client))
 

@@ -165,7 +165,7 @@ def test_heuristic_reaches_spec_on_third_order_lag(plants):
 def test_make_client_validation():
     assert make_client("heuristic").name == "heuristic"
     with pytest.raises(ValueError):
-        make_client("gemini")          # model required
+        make_client("openai")          # model required
     with pytest.raises(ValueError):
         make_client("unknown")
 
@@ -213,3 +213,76 @@ def test_anthropic_client_refusal(monkeypatch):
                         lambda *a, **k: SimpleNamespace(beta=SimpleNamespace(messages=FakeMessages())))
     with pytest.raises(RuntimeError):
         AnthropicClient().propose("s", "u", {})
+
+
+def _fake_openai(monkeypatch, behaviour):
+    import openai
+
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            return behaviour(kwargs)
+
+    class FakeOpenAI:
+        def __init__(self, **kw):
+            calls.append({"init": kw})
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(openai, "OpenAI", FakeOpenAI)
+    return calls
+
+
+def _completion(text):
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
+                           model="gemini-3.8-flash",
+                           usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5))
+
+
+def test_gemini_client_request_shape(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    calls = _fake_openai(monkeypatch, lambda kw: _completion(json.dumps(answer(1, 2, 3))))
+    client = make_client("gemini", reasoning_effort="low")
+    reply = client.propose("sys", "user", {})
+    assert reply.data["ki"] == 2.0 and client.model == "gemini-3.8-flash"
+    init, req = calls[0]["init"], calls[1]
+    assert "generativelanguage.googleapis.com" in init["base_url"] and init["api_key"] == "k"
+    assert req["response_format"]["json_schema"]["schema"] == RESPONSE_SCHEMA
+    assert req["reasoning_effort"] == "low"
+    assert req["messages"][0] == {"role": "system", "content": "sys"}
+
+
+def test_gemini_key_from_proxy(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_KEY_FROM_PROXY", raising=False)
+    _fake_openai(monkeypatch, lambda kw: _completion("{}"))
+    with pytest.raises(RuntimeError):
+        make_client("gemini")
+    monkeypatch.setenv("LLM_KEY_FROM_PROXY", "1")
+    calls = _fake_openai(monkeypatch, lambda kw: _completion("{}"))
+    make_client("gemini")
+    assert calls[0]["init"]["api_key"] == "injected-by-proxy"
+
+
+def test_structured_output_fallback(monkeypatch):
+    import openai
+
+    try:  # recent openai releases use httpx2
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+
+    def behaviour(kw):
+        if kw["response_format"]["type"] == "json_schema":
+            req = httpx.Request("POST", "https://x")
+            raise openai.BadRequestError("response_format json_schema not supported",
+                                         response=httpx.Response(400, request=req), body=None)
+        return _completion(json.dumps(answer(4, 5, 6)))
+
+    calls = _fake_openai(monkeypatch, behaviour)
+    reply = make_client("gemini").propose("s", "u", {})
+    assert reply.data["kp"] == 4.0
+    assert calls[-1]["response_format"] == {"type": "json_object"}

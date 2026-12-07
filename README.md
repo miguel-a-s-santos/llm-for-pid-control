@@ -55,10 +55,17 @@ The baseline experiment tunes each benchmark plant with Ziegler-Nichols
 ```bash
 python experiments/llm_supervisor.py --backend heuristic            # offline, no key
 python experiments/llm_supervisor.py --backend anthropic            # Claude (ant auth login or ANTHROPIC_API_KEY)
-python experiments/llm_supervisor.py --backend gemini --model <id>  # GEMINI_API_KEY
+python experiments/llm_supervisor.py --backend gemini               # GEMINI_API_KEY, gemini-3.8-flash
 python experiments/llm_supervisor.py --backend openai --model <id>  # OPENAI_API_KEY
 python experiments/llm_supervisor.py --backend ollama --model <id>  # local model
 ```
+
+For Gemini, create a key in Google AI Studio and export it as `GEMINI_API_KEY`
+(a Gemini app subscription does not include API credit; the API is billed
+through the Google Cloud project linked to the key). In a Claude Code cloud
+environment you can instead store the key as a *network secret* for
+`generativelanguage.googleapis.com` and run with `LLM_KEY_FROM_PROXY=1`, so the
+key never enters the session.
 
 Useful options: `--runs N` (repeatability), `--prompt-style minimal|expert`
 (prompt ablation), `--reveal-model` (give the transfer function instead of a
