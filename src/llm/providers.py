@@ -9,7 +9,9 @@ Available backends:
 * ``openai``     Any OpenAI-compatible chat endpoint through the ``openai``
   SDK. Presets: ``openai`` (OpenAI), ``gemini`` (Google AI Studio's
   OpenAI-compatible endpoint, key in ``GEMINI_API_KEY``, default model
-  ``gemini-3.8-flash``) and ``ollama`` (local models, no key).
+  ``gemini-3.8-flash``) and the local servers ``ollama``, ``lmstudio`` and
+  ``llamacpp`` (no key; if no model is given, the first model the server
+  lists is used). ``LLM_BASE_URL`` overrides the endpoint of any preset.
 * ``heuristic``  Offline rule-based tuner that mimics an experienced engineer.
   Needs no network or key; used for tests, demos, and as a non-LLM
   reference in the experiments.
@@ -110,7 +112,10 @@ OPENAI_PRESETS = {
         "default_model": "gemini-3.8-flash",
     },
     "ollama": {"base_url": "http://localhost:11434/v1", "key_env": None, "default_model": None},
+    "lmstudio": {"base_url": "http://localhost:1234/v1", "key_env": None, "default_model": None},
+    "llamacpp": {"base_url": "http://localhost:8080/v1", "key_env": None, "default_model": None},
 }
+LOCAL_PRESETS = {"ollama", "lmstudio", "llamacpp"}
 
 # Placeholder used when the key is injected by an outbound proxy (for example a
 # Claude Code cloud "network secret") instead of an environment variable.
@@ -130,7 +135,7 @@ class OpenAICompatibleClient:
 
         self._openai = openai
         cfg = OPENAI_PRESETS[preset]
-        key = api_key or (os.environ.get(cfg["key_env"]) if cfg["key_env"] else "ollama")
+        key = api_key or (os.environ.get(cfg["key_env"]) if cfg["key_env"] else "local")
         if not key:
             if os.environ.get("LLM_KEY_FROM_PROXY"):
                 key = PROXY_KEY_PLACEHOLDER
@@ -139,8 +144,17 @@ class OpenAICompatibleClient:
                     f"set {cfg['key_env']} to use the '{preset}' backend "
                     "(or LLM_KEY_FROM_PROXY=1 if a proxy injects the key)")
         # Generous retries: free and low tiers return 429 under rate limits.
-        self.client = openai.OpenAI(base_url=base_url or cfg["base_url"], api_key=key,
+        if preset in LOCAL_PRESETS:
+            # A laptop GPU can be slow, and local servers queue requests.
+            timeout = max(timeout, 900.0)
+        base_url = base_url or os.environ.get("LLM_BASE_URL") or cfg["base_url"]
+        self.client = openai.OpenAI(base_url=base_url, api_key=key,
                                     max_retries=max_retries, timeout=timeout)
+        if not model and preset in LOCAL_PRESETS:
+            models = [m.id for m in self.client.models.list()]
+            if not models:
+                raise RuntimeError(f"no model is loaded in the local server at {base_url}")
+            model = models[0]
         self.model = model
         self.preset = preset
         self.name = preset
@@ -261,7 +275,7 @@ def make_client(backend: str, model: str | None = None, **kwargs) -> LLMClient:
         return AnthropicClient(model=model or "claude-opus-5-5", **kwargs)
     if backend in OPENAI_PRESETS:
         model = model or OPENAI_PRESETS[backend]["default_model"]
-        if not model:
+        if not model and backend not in LOCAL_PRESETS:
             raise ValueError(f"--model is required for the '{backend}' backend")
         return OpenAICompatibleClient(model=model, preset=backend, **kwargs)
     if backend == "heuristic":

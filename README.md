@@ -57,7 +57,24 @@ python experiments/llm_supervisor.py --backend heuristic            # offline, n
 python experiments/llm_supervisor.py --backend anthropic            # Claude (PID_ANTHROPIC_API_KEY or ant auth login)
 python experiments/llm_supervisor.py --backend gemini               # GEMINI_API_KEY, gemini-3.8-flash
 python experiments/llm_supervisor.py --backend openai --model <id>  # OPENAI_API_KEY
-python experiments/llm_supervisor.py --backend ollama --model <id>  # local model
+python experiments/llm_supervisor.py --backend ollama --model <id>  # local model (Ollama)
+python experiments/llm_supervisor.py --backend lmstudio             # local model (LM Studio server)
+python experiments/llm_supervisor.py --backend llamacpp             # local model (llama.cpp llama-server)
+```
+
+#### Local models (no key, no cost)
+
+Any local server with an OpenAI-compatible endpoint works. Defaults:
+`ollama` → `localhost:11434`, `lmstudio` → `localhost:1234`, `llamacpp` →
+`localhost:8080`; `LLM_BASE_URL` overrides the address. Without `--model`, the
+first model the server lists is used. Give the server a context of at least
+8192 tokens (prompts reach ~2,500 tokens) and run the comparison with
+`--workers 1`, since a single GPU answers one request at a time. Example on a
+6 GB laptop GPU (Windows, llama.cpp CUDA build):
+
+```bash
+llama-server -hf Qwen/Qwen3-4B-GGUF:Q4_K_M -ngl 99 -c 8192 -np 1 --jinja --reasoning-budget 0
+python experiments/compare_methods.py --llm llamacpp --workers 1 --reuse-logs
 ```
 
 For Gemini, create a key in Google AI Studio and export it as `GEMINI_API_KEY`

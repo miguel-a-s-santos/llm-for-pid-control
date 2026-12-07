@@ -300,7 +300,7 @@ def main(argv: list[str] | None = None) -> dict:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--llm", action="append", default=[],
                         help="backend[:model], e.g. anthropic, anthropic:claude-opus-5-5, "
-                             "gemini:<id>, openai:<id>, ollama:<id>. Repeatable.")
+                             "gemini:<id>, openai:<id>, ollama:<id>, lmstudio[:<id>], llamacpp. Repeatable.")
     parser.add_argument("--effort", default="medium", help="Claude effort level")
     parser.add_argument("--reasoning-effort", default=None,
                         help="reasoning_effort for OpenAI-compatible backends (Gemini: minimal|low|medium|high)")
