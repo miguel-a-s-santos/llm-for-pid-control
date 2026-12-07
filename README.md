@@ -69,6 +69,21 @@ Guardrails applied to every proposal: gain bounds (5x the initial tuning),
 at most a 3x change per gain per iteration, closed-loop stability (Padé
 poles) and a hard limit `Ms <= 3`. Rejected proposals are fed back to the LLM.
 
+### Comparative experiment
+
+```bash
+python experiments/compare_methods.py                                   # offline
+python experiments/compare_methods.py --llm anthropic --runs 5 \
+    --prompt-styles expert minimal --information black-box revealed      # with an LLM
+```
+
+Compares ZN-CL, ZN-OL, Tyreus-Luyben, the rule-based supervisor, any number of
+LLM configurations (`--llm` is repeatable) and a multi-start Nelder-Mead
+optimum. Reports nominal performance, supervision statistics (success rate,
+iterations, rejected proposals, tokens, latency, run-to-run spread),
+robustness under modelling errors and noise, and figures, all in
+`results/comparison/`.
+
 ### Benchmark plants
 
 | Name | Transfer function | Represents |
@@ -88,5 +103,6 @@ poles) and a hard limit `Ms <= 3`. Rejected proposals are fed back to the LLM.
 
 ## Status
 
-Stages 1 and 2 done (simulation, classical baseline, LLM supervisor with
-guardrails). Next: comparative experiments.
+Stages 1–3 done (simulation, classical baseline, LLM supervisor with
+guardrails, comparative experiment). The LLM rows of the comparison are
+pending an API key. Next: slides and video script.

@@ -149,3 +149,61 @@ def classical_tunings(plant: Plant) -> dict[str, dict]:
         "ZN-OL": {"gains": ziegler_nichols_open_loop(curve), "source": curve.as_dict()},
         "TL": {"gains": tyreus_luyben(up.ku, up.tu), "source": up.as_dict()},
     }
+
+
+# ------------------------------------------------- numerical optimum (reference)
+@dataclass
+class OptimizationResult:
+    gains: PIDGains
+    objective: float
+    evaluations: int
+    meets_spec: bool
+
+
+def optimize_gains(
+    plant: Plant,
+    spec,
+    initial: PIDGains | list[PIDGains],
+    dt: float = 0.02,
+    max_evaluations: int = 300,
+    iae_weight: float = 0.1,
+) -> OptimizationResult:
+    """Direct numerical search for PID gains (Nelder-Mead in log-gain space,
+    one run per starting point in ``initial``).
+
+    Minimises ``10 * spec.violation_score + iae_weight * IAE`` with unstable
+    designs penalised. This is not a method a practitioner would run on a real
+    plant (it needs hundreds of closed-loop experiments); it is used as the
+    best-case reference against which the supervisors are compared.
+    """
+    from scipy.optimize import minimize
+
+    from .evaluation import evaluate_gains
+    from .stability import is_closed_loop_stable
+
+    count = {"n": 0}
+
+    def objective(x: np.ndarray) -> float:
+        count["n"] += 1
+        g = PIDGains(*np.exp(x))
+        if not is_closed_loop_stable(plant, g):
+            return 1e6
+        m = evaluate_gains(plant, g, dt=dt).metrics
+        v = spec.violation_score(m)
+        if not math.isfinite(v):
+            return 1e5
+        return 10.0 * min(v, 1e3) + iae_weight * m["iae"]
+
+    starts = initial if isinstance(initial, list) else [initial]
+    best = None
+    for g0 in starts:  # multi-start: the objective is non-smooth (ts jumps)
+        x0 = np.log([max(g0.kp, 1e-3), max(g0.ki, 1e-3), max(g0.kd, 1e-3)])
+        res = minimize(objective, x0, method="Nelder-Mead",
+                       options={"maxfev": max_evaluations, "xatol": 1e-3, "fatol": 1e-4})
+        if best is None or res.fun < best.fun:
+            best = res
+    res = best
+    gains = PIDGains(*map(float, np.exp(res.x)))
+    m = evaluate_gains(plant, gains).metrics
+    return OptimizationResult(gains=gains, objective=float(res.fun), evaluations=count["n"],
+                              meets_spec=not spec.violations(m))

@@ -150,3 +150,30 @@ def benchmark_plants() -> dict[str, Plant]:
             horizon=40.0,
         ),
     }
+
+
+def perturbed(
+    plant: Plant,
+    gain_factor: float = 1.0,
+    time_factor: float = 1.0,
+    extra_delay: float = 0.0,
+    name: str | None = None,
+) -> Plant:
+    """Plant with modelling errors, for robustness tests.
+
+    ``gain_factor`` scales the static gain, ``time_factor`` scales every time
+    constant (``G(s) -> G(time_factor * s)``; < 1 means faster dynamics), and
+    ``extra_delay`` adds dead time in seconds.
+    """
+    n = len(plant.den) - 1
+    den = tuple(c * time_factor ** (n - i) for i, c in enumerate(plant.den))
+    m = len(plant.num) - 1
+    num = tuple(gain_factor * c * time_factor ** (m - i) for i, c in enumerate(plant.num))
+    return Plant(
+        name=name or f"{plant.name}_perturbed",
+        num=num,
+        den=den,
+        delay=plant.delay * time_factor + extra_delay,
+        description=plant.description,
+        horizon=plant.horizon * max(1.0, time_factor),
+    )
