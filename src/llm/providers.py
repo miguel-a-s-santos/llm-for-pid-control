@@ -9,7 +9,9 @@ Available backends:
 * ``openai``     Any OpenAI-compatible chat endpoint through the ``openai``
   SDK. Presets: ``openai`` (OpenAI), ``gemini`` (Google AI Studio's
   OpenAI-compatible endpoint, key in ``GEMINI_API_KEY``, default model
-  ``gemini-3.8-flash``) and ``ollama`` (local models, no key).
+  ``gemini-3.8-flash``) and the local servers ``ollama``, ``lmstudio`` and
+  ``llamacpp`` (no key; if no model is given, the first model the server
+  lists is used). ``LLM_BASE_URL`` overrides the endpoint of any preset.
 * ``heuristic``  Offline rule-based tuner that mimics an experienced engineer.
   Needs no network or key; used for tests, demos, and as a non-LLM
   reference in the experiments.
@@ -69,6 +71,7 @@ class AnthropicClient:
         self.model = model
         self.effort = effort
         self.max_tokens = max_tokens
+        self.json_mode = False          # set after a json_schema fallback
 
     def propose(self, system: str, user: str, context: dict[str, Any]) -> LLMReply:
         t0 = time.perf_counter()
@@ -110,7 +113,13 @@ OPENAI_PRESETS = {
         "default_model": "gemini-3.8-flash",
     },
     "ollama": {"base_url": "http://localhost:11434/v1", "key_env": None, "default_model": None},
+    "lmstudio": {"base_url": "http://localhost:1234/v1", "key_env": None, "default_model": None},
+    "llamacpp": {"base_url": "http://localhost:8080/v1", "key_env": None, "default_model": None},
 }
+LOCAL_PRESETS = {"ollama", "lmstudio", "llamacpp"}
+# Cap on the answer length of local models, so that a small model that loses
+# track of the JSON cannot generate until the context window is full.
+LOCAL_MAX_TOKENS = 2048
 
 # Placeholder used when the key is injected by an outbound proxy (for example a
 # Claude Code cloud "network secret") instead of an environment variable.
@@ -125,12 +134,12 @@ class OpenAICompatibleClient:
     def __init__(self, model: str, preset: str = "openai", base_url: str | None = None,
                  api_key: str | None = None, structured: bool = True,
                  reasoning_effort: str | None = None, max_retries: int = 6,
-                 timeout: float = 180.0) -> None:
+                 timeout: float = 180.0, max_tokens: int | None = None) -> None:
         import openai  # lazy import
 
         self._openai = openai
         cfg = OPENAI_PRESETS[preset]
-        key = api_key or (os.environ.get(cfg["key_env"]) if cfg["key_env"] else "ollama")
+        key = api_key or (os.environ.get(cfg["key_env"]) if cfg["key_env"] else "local")
         if not key:
             if os.environ.get("LLM_KEY_FROM_PROXY"):
                 key = PROXY_KEY_PLACEHOLDER
@@ -139,33 +148,67 @@ class OpenAICompatibleClient:
                     f"set {cfg['key_env']} to use the '{preset}' backend "
                     "(or LLM_KEY_FROM_PROXY=1 if a proxy injects the key)")
         # Generous retries: free and low tiers return 429 under rate limits.
-        self.client = openai.OpenAI(base_url=base_url or cfg["base_url"], api_key=key,
+        self.local = preset in LOCAL_PRESETS
+        if self.local:
+            # A laptop GPU can be slow, and local servers queue requests.
+            timeout = max(timeout, 900.0)
+            max_tokens = max_tokens or LOCAL_MAX_TOKENS
+        base_url = base_url or os.environ.get("LLM_BASE_URL") or cfg["base_url"]
+        self.client = openai.OpenAI(base_url=base_url, api_key=key,
                                     max_retries=max_retries, timeout=timeout)
+        self.base_url = base_url
+        if not model and self.local:
+            try:
+                models = [m.id for m in self.client.with_options(max_retries=1).models.list()]
+            except openai.APIConnectionError as exc:
+                raise RuntimeError(self._not_running()) from exc
+            # LM Studio also lists embedding models, which cannot chat.
+            models = [m for m in models if "embed" not in m.lower()]
+            if not models:
+                raise RuntimeError(f"no chat model is loaded in the local server at {base_url}")
+            model = models[0]
         self.model = model
         self.preset = preset
         self.name = preset
         self.structured = structured
         self.reasoning_effort = reasoning_effort
+        self.max_tokens = max_tokens
+
+    def _not_running(self) -> str:
+        return (f"no local LLM server is answering at {self.base_url}: start it first "
+                "(LM Studio: Developer > Start server; llama.cpp: llama-server) "
+                "or set LLM_BASE_URL")
 
     def propose(self, system: str, user: str, context: dict[str, Any]) -> LLMReply:
         kwargs: dict[str, Any] = {}
         if self.reasoning_effort:
             kwargs["reasoning_effort"] = self.reasoning_effort
+        if self.max_tokens:
+            kwargs["max_tokens"] = self.max_tokens
         if self.structured:
             kwargs["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": "pid_proposal", "schema": RESPONSE_SCHEMA, "strict": True},
             }
+        elif self.json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         t0 = time.perf_counter()
         try:
             response = self.client.chat.completions.create(model=self.model, messages=messages, **kwargs)
+        except self._openai.APIConnectionError as exc:
+            if self.local:
+                raise RuntimeError(self._not_running()) from exc
+            raise
         except self._openai.BadRequestError as exc:
-            if not self.structured or "response_format" not in str(exc):
+            # Local servers word this error each in their own way, so for
+            # them any 400 on a structured request triggers the fallback.
+            if not self.structured or not (self.local or "response_format" in str(exc)):
                 raise
             # Some OpenAI-compatible servers reject json_schema: fall back to
             # plain JSON mode and rely on the prompt + parser.
             self.structured = False
+            self.json_mode = True
             kwargs["response_format"] = {"type": "json_object"}
             response = self.client.chat.completions.create(model=self.model, messages=messages, **kwargs)
         latency = time.perf_counter() - t0
@@ -261,7 +304,7 @@ def make_client(backend: str, model: str | None = None, **kwargs) -> LLMClient:
         return AnthropicClient(model=model or "claude-opus-5-5", **kwargs)
     if backend in OPENAI_PRESETS:
         model = model or OPENAI_PRESETS[backend]["default_model"]
-        if not model:
+        if not model and backend not in LOCAL_PRESETS:
             raise ValueError(f"--model is required for the '{backend}' backend")
         return OpenAICompatibleClient(model=model, preset=backend, **kwargs)
     if backend == "heuristic":

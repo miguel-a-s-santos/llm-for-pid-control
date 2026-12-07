@@ -19,6 +19,10 @@ Examples::
     # Local model through Ollama
     python experiments/llm_supervisor.py --backend ollama --model <ollama-model>
 
+    # Local model through LM Studio or llama.cpp (first loaded model is used)
+    python experiments/llm_supervisor.py --backend lmstudio
+    python experiments/llm_supervisor.py --backend llamacpp
+
     # Several repetitions to measure run-to-run variability
     python experiments/llm_supervisor.py --backend anthropic --runs 5
 
@@ -103,8 +107,8 @@ def plot_run(result: SupervisionResult, plant, path: Path) -> None:
 def main(argv: list[str] | None = None) -> list[SupervisionResult]:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--backend", default="heuristic",
-                        choices=["heuristic", "anthropic", "openai", "gemini", "ollama"])
-    parser.add_argument("--model", default=None, help="model id (required for openai/gemini/ollama)")
+                        choices=["heuristic", "anthropic", "openai", "gemini", "ollama", "lmstudio", "llamacpp"])
+    parser.add_argument("--model", default=None, help="model id (required for openai; optional for local servers)")
     parser.add_argument("--effort", default="medium", help="Claude effort level (anthropic backend)")
     parser.add_argument("--reasoning-effort", default=None,
                         help="reasoning_effort for OpenAI-compatible backends (Gemini: minimal|low|medium|high)")

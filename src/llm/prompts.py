@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from typing import Any
 
 PROMPT_STYLES = ("expert", "minimal")
@@ -200,8 +201,9 @@ def build_user_prompt(
 
 
 def parse_response(text: str) -> dict[str, Any]:
-    """Parse the JSON answer, tolerating code fences or surrounding prose."""
-    text = text.strip()
+    """Parse the JSON answer, tolerating code fences, surrounding prose and
+    the ``<think>...</think>`` block that local reasoning models emit."""
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
     if text.startswith("```"):
         text = text.strip("`")
         if text.lower().startswith("json"):
