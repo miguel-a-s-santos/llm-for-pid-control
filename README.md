@@ -54,7 +54,7 @@ The baseline experiment tunes each benchmark plant with Ziegler-Nichols
 
 ```bash
 python experiments/llm_supervisor.py --backend heuristic            # offline, no key
-python experiments/llm_supervisor.py --backend anthropic            # Claude (ant auth login or ANTHROPIC_API_KEY)
+python experiments/llm_supervisor.py --backend anthropic            # Claude (PID_ANTHROPIC_API_KEY or ant auth login)
 python experiments/llm_supervisor.py --backend gemini               # GEMINI_API_KEY, gemini-3.8-flash
 python experiments/llm_supervisor.py --backend openai --model <id>  # OPENAI_API_KEY
 python experiments/llm_supervisor.py --backend ollama --model <id>  # local model

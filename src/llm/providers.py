@@ -4,7 +4,8 @@ The supervisor only needs ``client.propose(system, user, context) -> LLMReply``.
 Available backends:
 
 * ``anthropic``  Claude through the official Anthropic SDK (default model
-  ``claude-opus-5-5``). Credentials: ``ANTHROPIC_API_KEY`` or ``ant auth login``.
+  ``claude-opus-5-5``). Credentials: ``PID_ANTHROPIC_API_KEY``, else the SDK
+  defaults (``ANTHROPIC_API_KEY`` or ``ant auth login``).
 * ``openai``     Any OpenAI-compatible chat endpoint through the ``openai``
   SDK. Presets: ``openai`` (OpenAI), ``gemini`` (Google AI Studio's
   OpenAI-compatible endpoint, key in ``GEMINI_API_KEY``, default model
@@ -47,6 +48,9 @@ class LLMClient(Protocol):
 
 
 # ----------------------------------------------------------------- Anthropic
+ANTHROPIC_KEY_ENV = "PID_ANTHROPIC_API_KEY"
+
+
 class AnthropicClient:
     """Claude via the Anthropic Messages API with structured JSON output."""
 
@@ -57,7 +61,11 @@ class AnthropicClient:
         import anthropic  # lazy import
 
         self._anthropic = anthropic
-        self.client = anthropic.Anthropic()
+        # A dedicated variable avoids clashing with tools (such as Claude Code)
+        # that read ANTHROPIC_API_KEY for their own use. Falls back to the
+        # SDK's normal credential resolution (ANTHROPIC_API_KEY, `ant auth login`).
+        key = os.environ.get(ANTHROPIC_KEY_ENV)
+        self.client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
         self.model = model
         self.effort = effort
         self.max_tokens = max_tokens

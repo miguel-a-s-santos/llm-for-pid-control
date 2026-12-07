@@ -299,3 +299,22 @@ def test_result_roundtrip(tmp_path, plants):
     assert back.records[1].status == "rejected" and back.records[1].metrics is None
     assert back.records[2].metrics["settling_time"] == res.records[2].metrics["settling_time"]
     assert back.n_llm_calls == 2 and back.n_rejected == 1
+
+
+def test_anthropic_client_uses_dedicated_key(monkeypatch):
+    import anthropic
+
+    seen = {}
+
+    def fake(*a, **k):
+        seen.update(k)
+        return SimpleNamespace(beta=None)
+
+    monkeypatch.setattr(anthropic, "Anthropic", fake)
+    monkeypatch.setenv("PID_ANTHROPIC_API_KEY", "sk-test")
+    AnthropicClient()
+    assert seen == {"api_key": "sk-test"}
+    seen.clear()
+    monkeypatch.delenv("PID_ANTHROPIC_API_KEY")
+    AnthropicClient()
+    assert seen == {}
