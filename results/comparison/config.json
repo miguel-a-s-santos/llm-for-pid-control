@@ -6,10 +6,12 @@
   "reasoning_effort": null,
   "runs": 3,
   "prompt_styles": [
-    "expert"
+    "expert",
+    "minimal"
   ],
   "information": [
-    "black-box"
+    "black-box",
+    "revealed"
   ],
   "max_iterations": 10,
   "workers": 1,

@@ -519,7 +519,7 @@
   ],
   "best_iteration": 10,
   "stop_reason": "max_iterations",
-  "wall_time_s": 2.1654916999395937,
+  "wall_time_s": 2.0290740000782534,
   "summary": {
     "best_gains": {
       "kp": 1.9523055631417539,

@@ -336,7 +336,7 @@
   ],
   "best_iteration": 6,
   "stop_reason": "spec_met",
-  "wall_time_s": 0.5464389999397099,
+  "wall_time_s": 0.537703900015913,
   "summary": {
     "best_gains": {
       "kp": 2.50563,
