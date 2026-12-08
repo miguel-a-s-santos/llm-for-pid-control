@@ -135,7 +135,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
     keys: list[str] = []
     for r in rows:
         keys += [k for k in r if k not in keys]
-    with open(args.out / "baseline_metrics.csv", "w", newline="") as f:
+    with open(args.out / "baseline_metrics.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=keys)
         writer.writeheader()
         writer.writerows(rows)
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
     def _json_safe(v):
         return None if isinstance(v, float) and not math.isfinite(v) else v
 
-    with open(args.out / "baseline_metrics.json", "w") as f:
+    with open(args.out / "baseline_metrics.json", "w", encoding="utf-8") as f:
         json.dump([{k: _json_safe(v) for k, v in r.items()} for r in rows], f, indent=2)
 
     # Markdown summary (Spanish, ready for the slides).
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> list[dict]:
              "|" + "|".join(" --- " for _ in cols) + "|"]
     for r in rows:
         lines.append("| " + " | ".join(_fmt(r[k]) for _, k in cols) + " |")
-    (args.out / "baseline_summary.md").write_text("\n".join(lines) + "\n")
+    (args.out / "baseline_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return rows
 

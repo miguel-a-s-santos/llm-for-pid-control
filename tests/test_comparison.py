@@ -71,7 +71,7 @@ def test_compare_end_to_end_with_llm_backend(tmp_path, monkeypatch):
         assert (tmp_path / f).exists(), f
     logs = list((tmp_path / "logs").rglob("*.json"))
     assert len(logs) == 1 + 2 * 2
-    assert json.loads(logs[0].read_text())["records"]
+    assert json.loads(logs[0].read_text(encoding="utf-8"))["records"]
     # Resuming reuses every log instead of calling the backend again.
     calls = {"n": 0}
 

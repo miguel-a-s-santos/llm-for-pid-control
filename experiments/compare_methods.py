@@ -123,7 +123,7 @@ def fmt(x, digits: int = 3) -> str:
 def write_table(rows: list[dict], columns: list[tuple[str, str]], stem: Path) -> str:
     """Write ``rows`` as CSV (raw values) and Markdown (formatted, Spanish headers)."""
     stem.parent.mkdir(parents=True, exist_ok=True)
-    with open(stem.with_suffix(".csv"), "w", newline="") as f:
+    with open(stem.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow([k for _, k in columns])
         for r in rows:
@@ -133,7 +133,7 @@ def write_table(rows: list[dict], columns: list[tuple[str, str]], stem: Path) ->
     for r in rows:
         lines.append("| " + " | ".join(fmt(r.get(k)) for _, k in columns) + " |")
     md = "\n".join(lines) + "\n"
-    stem.with_suffix(".md").write_text(md)
+    stem.with_suffix(".md").write_text(md, encoding="utf-8")
     return md
 
 
@@ -424,9 +424,9 @@ def main(argv: list[str] | None = None) -> dict:
               ("IAE", "iae"), ("Cumple", "meets_spec"),
           ], args.out / "robustez"),
           ]
-    (args.out / "resultados.md").write_text("\n".join(md))
+    (args.out / "resultados.md").write_text("\n".join(md), encoding="utf-8")
     config = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}
-    (args.out / "config.json").write_text(json.dumps(config, indent=2))
+    (args.out / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
     print(f"\nResults in {args.out}")
     return {"nominal": nominal_rows, "stats": stats_rows, "robustness": robust_rows}
 

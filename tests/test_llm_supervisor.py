@@ -149,7 +149,7 @@ def test_result_serialises(tmp_path, plants):
     res = _supervisor(ScriptedClient([answer(4, 1.5, 2.2)]), max_iterations=1).run(p, PIDGains(4.8, 2.646, 2.177))
     path = tmp_path / "run.json"
     res.save(path)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     assert data["summary"]["llm_calls"] == 1 and len(data["records"]) == 2
 
 
