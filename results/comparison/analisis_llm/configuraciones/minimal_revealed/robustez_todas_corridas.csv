@@ -1,0 +1,85 @@
+plant,method,scenario,stable,overshoot_pct,settling_time,iae,meets_spec
+fopdt_thermal,ZN lazo cerrado,Nominal,True,56.615486192861276,19.01,5.493051890598585,False
+fopdt_thermal,ZN lazo cerrado,Ganancia +30 %,True,82.85448719380386,25.21,6.003285609966593,False
+fopdt_thermal,ZN lazo cerrado,Retardo +1 s,True,136.78793432926986,70.08,20.273970779783166,False
+fopdt_thermal,ZN lazo cerrado,Ganancia +30 % y retardo,False,nan,inf,inf,False
+fopdt_thermal,Tyreus-Luyben,Nominal,True,0.0,13.700000000000001,4.229969515298189,False
+fopdt_thermal,Tyreus-Luyben,Ganancia +30 %,True,9.277248226040967,20.14,3.9591791089820187,False
+fopdt_thermal,Tyreus-Luyben,Retardo +1 s,True,22.92682730165696,21.41,5.792512889058514,False
+fopdt_thermal,Tyreus-Luyben,Ganancia +30 % y retardo,True,51.697567976292945,68.61,11.38659543875221,False
+fopdt_thermal,Heurístico (reglas),Nominal,True,0.040865248505572715,24.38,7.427792311349412,False
+fopdt_thermal,Heurístico (reglas),Ganancia +30 %,True,0.8925939492941515,17.52,6.135008634122865,False
+fopdt_thermal,Heurístico (reglas),Retardo +1 s,True,0.23130554737498255,21.32,7.525176585077026,False
+fopdt_thermal,Heurístico (reglas),Ganancia +30 % y retardo,True,2.1067448197673144,22.330000000000002,6.394753193371854,False
+fopdt_thermal,LLM corrida 1,Nominal,True,56.615486192861276,19.01,5.493051890598585,False
+fopdt_thermal,LLM corrida 1,Ganancia +30 %,True,82.85448719380386,25.21,6.003285609966593,False
+fopdt_thermal,LLM corrida 1,Retardo +1 s,True,136.78793432926986,70.08,20.273970779783166,False
+fopdt_thermal,LLM corrida 1,Ganancia +30 % y retardo,False,nan,inf,inf,False
+fopdt_thermal,LLM corrida 2,Nominal,True,56.615486192861276,19.01,5.493051890598585,False
+fopdt_thermal,LLM corrida 2,Ganancia +30 %,True,82.85448719380386,25.21,6.003285609966593,False
+fopdt_thermal,LLM corrida 2,Retardo +1 s,True,136.78793432926986,70.08,20.273970779783166,False
+fopdt_thermal,LLM corrida 2,Ganancia +30 % y retardo,False,nan,inf,inf,False
+fopdt_thermal,LLM corrida 3,Nominal,True,56.615486192861276,19.01,5.493051890598585,False
+fopdt_thermal,LLM corrida 3,Ganancia +30 %,True,82.85448719380386,25.21,6.003285609966593,False
+fopdt_thermal,LLM corrida 3,Retardo +1 s,True,136.78793432926986,70.08,20.273970779783166,False
+fopdt_thermal,LLM corrida 3,Ganancia +30 % y retardo,False,nan,inf,inf,False
+fopdt_thermal,Óptimo numérico,Nominal,True,4.854419194480464,9.24,3.3743140435655223,True
+fopdt_thermal,Óptimo numérico,Ganancia +30 %,True,24.399537595833,12.16,3.8169062453854856,False
+fopdt_thermal,Óptimo numérico,Retardo +1 s,True,43.24496467530623,28.39,6.826705551615321,False
+fopdt_thermal,Óptimo numérico,Ganancia +30 % y retardo,True,74.87616747503492,77.23,14.353918684937364,False
+sopdt_underdamped,ZN lazo cerrado,Nominal,True,2.3876246846054716,15.91,2.8728878002456475,False
+sopdt_underdamped,ZN lazo cerrado,Ganancia +30 %,True,16.005029871471145,14.69,2.795585032524114,False
+sopdt_underdamped,ZN lazo cerrado,Retardo +0.25 s,True,16.75343569029868,30.57,4.518479140336667,False
+sopdt_underdamped,ZN lazo cerrado,Ganancia +30 % y retardo,True,38.94400518043801,inf,8.918856012022962,False
+sopdt_underdamped,Tyreus-Luyben,Nominal,True,0.0,inf,14.979710219919601,False
+sopdt_underdamped,Tyreus-Luyben,Ganancia +30 %,True,0.0,inf,11.925257467523629,False
+sopdt_underdamped,Tyreus-Luyben,Retardo +0.25 s,True,0.0,inf,15.008286845747397,False
+sopdt_underdamped,Tyreus-Luyben,Ganancia +30 % y retardo,True,0.0,inf,11.943586086301789,False
+sopdt_underdamped,Heurístico (reglas),Nominal,True,0.0,15.450000000000001,2.906794686429819,False
+sopdt_underdamped,Heurístico (reglas),Ganancia +30 %,True,9.22635587909426,14.5,2.4926501347689447,False
+sopdt_underdamped,Heurístico (reglas),Retardo +0.25 s,True,8.421842707560101,21.42,3.519563924626772,False
+sopdt_underdamped,Heurístico (reglas),Ganancia +30 % y retardo,True,26.054957318847038,31.52,4.567243878234168,False
+sopdt_underdamped,LLM corrida 1,Nominal,True,10.725070535629122,8.700000000000001,1.9131664731408873,False
+sopdt_underdamped,LLM corrida 1,Ganancia +30 %,True,21.05169902459283,10.64,2.0173380080741024,False
+sopdt_underdamped,LLM corrida 1,Retardo +0.25 s,True,34.31613973275647,44.07,5.4547194841692255,False
+sopdt_underdamped,LLM corrida 1,Ganancia +30 % y retardo,False,nan,inf,inf,False
+sopdt_underdamped,LLM corrida 2,Nominal,True,2.3876246846054716,15.91,2.8728878002456475,False
+sopdt_underdamped,LLM corrida 2,Ganancia +30 %,True,16.005029871471145,14.69,2.795585032524114,False
+sopdt_underdamped,LLM corrida 2,Retardo +0.25 s,True,16.75343569029868,30.57,4.518479140336667,False
+sopdt_underdamped,LLM corrida 2,Ganancia +30 % y retardo,True,38.94400518043801,inf,8.918856012022962,False
+sopdt_underdamped,LLM corrida 3,Nominal,True,2.3876246846054716,15.91,2.8728878002456475,False
+sopdt_underdamped,LLM corrida 3,Ganancia +30 %,True,16.005029871471145,14.69,2.795585032524114,False
+sopdt_underdamped,LLM corrida 3,Retardo +0.25 s,True,16.75343569029868,30.57,4.518479140336667,False
+sopdt_underdamped,LLM corrida 3,Ganancia +30 % y retardo,True,38.94400518043801,inf,8.918856012022962,False
+sopdt_underdamped,Óptimo numérico,Nominal,True,5.103120425425933,5.84,1.9362315796923004,True
+sopdt_underdamped,Óptimo numérico,Ganancia +30 %,True,12.7452316004115,7.140000000000001,1.873298338138135,False
+sopdt_underdamped,Óptimo numérico,Retardo +0.25 s,True,20.206850699714796,14.3,2.7632748966272795,False
+sopdt_underdamped,Óptimo numérico,Ganancia +30 % y retardo,True,35.90975850639919,31.900000000000002,4.166569664838822,False
+third_order_lag,ZN lazo cerrado,Nominal,True,52.750790976012276,9.68,2.2181966331994314,False
+third_order_lag,ZN lazo cerrado,Ganancia +30 %,True,56.46746498346133,10.15,2.130136313767731,False
+third_order_lag,ZN lazo cerrado,Retardo +0.3 s,True,99.20028231389462,inf,11.53371678398524,False
+third_order_lag,ZN lazo cerrado,Ganancia +30 % y retardo,False,nan,inf,inf,False
+third_order_lag,Tyreus-Luyben,Nominal,True,0.8847100349198778,16.87,2.1813536816860615,False
+third_order_lag,Tyreus-Luyben,Ganancia +30 %,True,6.126344970525177,12.23,1.7583746978156725,False
+third_order_lag,Tyreus-Luyben,Retardo +0.3 s,True,20.69630029320255,17.830000000000002,2.6602535588164726,False
+third_order_lag,Tyreus-Luyben,Ganancia +30 % y retardo,True,33.52830301055836,19.830000000000002,3.0418103433092725,False
+third_order_lag,Heurístico (reglas),Nominal,True,0.0,5.8100000000000005,1.8610384306501104,True
+third_order_lag,Heurístico (reglas),Ganancia +30 %,True,1.6674933880231446,4.33,1.6413515349318717,True
+third_order_lag,Heurístico (reglas),Retardo +0.3 s,True,3.733735742093436,6.16,1.9798017329530628,False
+third_order_lag,Heurístico (reglas),Ganancia +30 % y retardo,True,12.420697446543262,10.76,2.0115824420580073,False
+third_order_lag,LLM corrida 1,Nominal,True,52.750790976012276,9.68,2.2181966331994314,False
+third_order_lag,LLM corrida 1,Ganancia +30 %,True,56.46746498346133,10.15,2.130136313767731,False
+third_order_lag,LLM corrida 1,Retardo +0.3 s,True,99.20028231389462,inf,11.53371678398524,False
+third_order_lag,LLM corrida 1,Ganancia +30 % y retardo,False,nan,inf,inf,False
+third_order_lag,LLM corrida 2,Nominal,True,26.889131517028588,10.14,2.0654895803234443,False
+third_order_lag,LLM corrida 2,Ganancia +30 %,True,28.9087073731525,9.93,1.9006617359711226,False
+third_order_lag,LLM corrida 2,Retardo +0.3 s,False,nan,inf,inf,False
+third_order_lag,LLM corrida 2,Ganancia +30 % y retardo,False,nan,inf,inf,False
+third_order_lag,LLM corrida 3,Nominal,True,52.750790976012276,9.68,2.2181966331994314,False
+third_order_lag,LLM corrida 3,Ganancia +30 %,True,56.46746498346133,10.15,2.130136313767731,False
+third_order_lag,LLM corrida 3,Retardo +0.3 s,True,99.20028231389462,inf,11.53371678398524,False
+third_order_lag,LLM corrida 3,Ganancia +30 % y retardo,False,nan,inf,inf,False
+third_order_lag,Óptimo numérico,Nominal,True,3.406559921031671,4.11,1.186358538185827,True
+third_order_lag,Óptimo numérico,Ganancia +30 %,True,5.048419078759192,6.82,1.1871405917911653,False
+third_order_lag,Óptimo numérico,Retardo +0.3 s,True,45.92655887195238,inf,10.279453224011538,False
+third_order_lag,Óptimo numérico,Ganancia +30 % y retardo,False,nan,inf,inf,False

@@ -319,6 +319,112 @@ def plot_robustness(plants, rob_rows, path: Path) -> None:
     plt.close(fig)
 
 
+# --------------------------------------------------------------------------- ablations
+
+BASELINE = "_expert_black-box"
+CONFIGS = [("expert", "black-box"), ("expert", "revealed"), ("minimal", "black-box"), ("minimal", "revealed")]
+INFO_LABEL = {"black-box": "caja negra", "revealed": "FT revelada"}
+
+
+def parse_tag(tag: str) -> tuple[str, str]:
+    _, style, info = tag.rsplit("_", 2)
+    return style, info
+
+
+def config_order(tag: str) -> int:
+    try:
+        return CONFIGS.index(parse_tag(tag))
+    except ValueError:
+        return len(CONFIGS)
+
+
+def config_label(tag: str) -> str:
+    style, info = parse_tag(tag)
+    return f"{style} · {INFO_LABEL.get(info, info)}"
+
+
+def config_slug(tag: str) -> str:
+    style, info = parse_tag(tag)
+    return f"{style}_{info}"
+
+
+def write_ablation(all_per_run, all_rob, heur, nominal, out: Path) -> None:
+    tags = sorted(all_per_run, key=config_order)
+    plants = list(all_per_run[tags[0]])
+    rows = []
+    for p in plants:
+        for tag in tags:
+            rs = all_per_run[tag][p]
+            rob = [r for r in all_rob[tag] if r["plant"] == p and r["method"].startswith("LLM")]
+            props = max(1, sum(r["proposals"] for r in rs))
+            rows.append({
+                "plant": p, "config": config_label(tag), "runs": len(rs),
+                "success": sum(r["meets_spec"] for r in rs),
+                "violation_min": min(r["violation"] for r in rs),
+                "violation_mean": statistics.mean(r["violation"] for r in rs),
+                "iae_mean": statistics.mean(r["iae"] for r in rs),
+                "iae_sd": statistics.stdev([r["iae"] for r in rs]) if len(rs) > 1 else None,
+                "best_iter_zero": sum(r["best_iteration"] == 0 for r in rs),
+                "rejected_pct": 100 * sum(r["rejected"] for r in rs) / props,
+                "repeated": sum(r["repeated"] for r in rs),
+                "ki_down_pct": 100 * sum(r["ki_down"] for r in rs) / props,
+                "unstable": sum(not r["stable"] for r in rob),
+                "rob_cases": len(rob),
+                "tokens_run": statistics.mean(r["tokens"] for r in rs),
+                "wall_run": statistics.mean(r["wall_time_s"] for r in rs),
+            })
+    for r in rows:
+        r["unstable_txt"] = f"{r['unstable']}/{r['rob_cases']}"
+    write_table(rows, [
+        ("Planta", "plant"), ("Configuración", "config"), ("Corridas", "runs"), ("Cumplen", "success"),
+        ("Violación mín.", "violation_min"), ("Violación media", "violation_mean"),
+        ("IAE medio", "iae_mean"), ("IAE desv.", "iae_sd"), ("Corridas sin mejorar ZN", "best_iter_zero"),
+        ("% rechazadas", "rejected_pct"), ("Repetidas", "repeated"),
+        ("% propuestas que bajan Ki", "ki_down_pct"), ("Inestables en robustez", "unstable_txt"),
+        ("Tokens/corrida", "tokens_run"), ("Tiempo/corrida [s]", "wall_run"),
+    ], out / "ablaciones")
+
+    # Figure: final violation of every run, per configuration, with references
+    fig, axes = plt.subplots(1, len(plants), figsize=(15, 4.6), sharey=True)
+    ref = {"ZN lazo cerrado (inicio)": FIXED_STYLE["ZN lazo cerrado"],
+           "Heurístico (reglas)": FIXED_STYLE["Heurístico (reglas)"],
+           "Tyreus-Luyben": FIXED_STYLE["Tyreus-Luyben"]}
+    for ax, name in zip(axes, plants):
+        spec = BENCHMARK_SPECS[name]
+        for meth, (c, ls) in ref.items():
+            key = meth.replace(" (inicio)", "")
+            row = next(r for r in nominal if r["plant"] == name and r["method"] == key)
+            g = PIDGains(float(row["kp"]), float(row["ki"]), float(row["kd"]))
+            v = spec.violation_score(evaluate_gains(benchmark_plants()[name], g).metrics)
+            ax.axvline(min(v, 5) + 0.01, color=c, ls=ls, lw=1.6)
+        for y, tag in enumerate(tags):
+            for r in all_per_run[tag][name]:
+                v, mk = r["violation"], RUN_STYLE[r["run"]][0]
+                dy = (r["run"] - 2) * 0.2
+                ax.plot(min(v, 5) + 0.01, y + dy, marker=mk, ms=9, color=LLM_COLOR, mec="white",
+                        mew=1, ls="none")
+                ax.annotate(f"{v:.2f}" if v < 5 else "> 5", (min(v, 5) + 0.01, y + dy),
+                            textcoords="offset points", xytext=(-8, 0), ha="right", va="center",
+                            fontsize=7.5, color=MUTED)
+        ax.axvline(0.01, color="#008a17", lw=1.2)
+        ax.set_xscale("symlog", linthresh=0.1)
+        ax.set_xlim(0, 6)
+        ax.set_yticks(range(len(tags)), [config_label(t) for t in tags])
+        ax.set_ylim(len(tags) - 0.5, -0.5)
+        ax.set_xlabel("Violación relativa (0 = cumple)")
+        ax.set_title(PLANT_LABEL[name], fontsize=11)
+        style_axes(ax)
+    handles = [Line2D([], [], color=LLM_COLOR, marker=RUN_STYLE[k][0], ls="none", ms=8,
+                      label=f"LLM, corrida {k}") for k in (1, 2, 3)] + [
+        Line2D([], [], color=c, ls=ls, label=m) for m, (c, ls) in ref.items()] + [
+        Line2D([], [], color="#008a17", label="Cumple (violación 0)")]
+    fig.legend(handles=handles, loc="lower center", ncol=7, fontsize=8.5, frameon=False)
+    fig.suptitle("Ablaciones con Qwen3-4B: estilo de prompt × información sobre la planta", fontsize=12)
+    fig.tight_layout(rect=(0, 0.07, 1, 0.94))
+    fig.savefig(out / "ablaciones.png", dpi=150)
+    plt.close(fig)
+
+
 # --------------------------------------------------------------------------- main
 
 def main(argv: list[str] | None = None) -> None:
@@ -326,8 +432,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--results", type=Path, default=ROOT / "results" / "comparison")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
-    out = args.out or args.results / "analisis_llm"
-    out.mkdir(parents=True, exist_ok=True)
+    base_out = args.out or args.results / "analisis_llm"
+    base_out.mkdir(parents=True, exist_ok=True)
 
     runs = load_runs(args.results / "logs")
     heur = runs.pop("heuristic", {})
@@ -335,7 +441,10 @@ def main(argv: list[str] | None = None) -> None:
     robust_main = read_csv(args.results / "robustez.csv")
     bench = benchmark_plants()
 
-    for tag, llm_runs in runs.items():
+    all_per_run, all_rob = {}, {}
+    for tag, llm_runs in sorted(runs.items(), key=lambda kv: config_order(kv[0])):
+        out = base_out if tag.endswith(BASELINE) else base_out / "configuraciones" / config_slug(tag)
+        out.mkdir(parents=True, exist_ok=True)
         plants = [p for p in ("fopdt_thermal", "sopdt_underdamped", "third_order_lag") if p in llm_runs]
         per_run = {p: [behaviour(r, BENCHMARK_SPECS[p]) for r in llm_runs[p]] for p in plants}
         heur_beh = {p: [behaviour(r, BENCHMARK_SPECS[p]) for r in heur.get(p, [])] for p in plants}
@@ -432,7 +541,11 @@ def main(argv: list[str] | None = None) -> None:
         plot_gains(plants, llm_runs, heur, nominal, out / "ganancias_por_iteracion.png")
         plot_outcomes(plants, per_run, nominal, out / "resultado_por_corrida.png")
         plot_robustness(plants, rob_rows, out / "robustez_mapa.png")
+        all_per_run[tag], all_rob[tag] = per_run, rob_rows
         print(f"{tag}: tables and figures written to {out}")
+
+    if len(all_per_run) > 1:
+        write_ablation(all_per_run, all_rob, heur, nominal, base_out)
 
 
 if __name__ == "__main__":

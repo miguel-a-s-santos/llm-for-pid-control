@@ -9,9 +9,9 @@ Configuración evaluada: prompt `expert`, planta como caja negra, 3 corridas por
 cambio ≤ 3× por iteración, ganancias ≤ 5 × ZN). Especificaciones: Mp ≤ 10 %,
 ts ≤ 15 / 10 / 8 s, ess ≤ 0,02, Ms ≤ 2.
 
-> **Ablaciones pendientes.** Esta corrida solo incluye `expert` + caja negra. Las variantes
-> `minimal` y función de transferencia revelada no se ejecutaron, así que no hay resultados de
-> ablación todavía (ver «Próximos pasos»).
+Secciones 1 a 5: configuración de referencia (`expert` + caja negra). Sección 6: ablaciones
+(`expert` / `minimal` × caja negra / función de transferencia revelada, 3 corridas cada una;
+las corridas de referencia se reutilizaron sin cambios).
 
 ## 1. Resultado nominal por método
 
@@ -79,6 +79,41 @@ puede cambiar la conclusión, así que conviene reportar todas (figura `resultad
 ≈ 38 000 tokens y ≈ 3,3 min por corrida de 10 iteraciones (≈ 19 s por llamada) en un modelo de
 4B parámetros local, frente a 0 para el heurístico y 580–700 simulaciones para el óptimo.
 
+## 6. Ablaciones: estilo de prompt × información sobre la planta
+
+Tabla completa: `analisis_llm/ablaciones.md`; figura: `analisis_llm/ablaciones.png`; tablas y
+figuras de cada configuración en `analisis_llm/configuraciones/`.
+
+| Configuración | Cumplen | Corridas que no mejoran ZN | % propuestas rechazadas | Mejor violación (térmica / 2.º / 3.er) | Tokens/corrida | Tiempo/corrida |
+| --- | --- | --- | --- | --- | --- | --- |
+| expert · caja negra (referencia) | 0/9 | 3/9 | 16 % | 5,24 / 0,11 / **0,19** | ≈ 38 000 | ≈ 3,3 min |
+| expert · FT revelada | 0/9 | 3/9 | 13 % | 2,73 / **0,05** / 1,12 | ≈ 37 000 | ≈ 3,3 min |
+| minimal · caja negra | 0/9 | 7/9 | 62 % | **1,36** / 0,69 / 2,15 | ≈ 26 000 | ≈ 2,5 min |
+| minimal · FT revelada | 0/9 | 7/9 | 68 % | 5,24 / 0,37 / 2,03 | ≈ 26 000 | ≈ 2,5 min |
+
+(«No mejoran ZN»: el mejor controlador de la corrida es el inicial. Violación 0,69 en el 2.º
+orden y 4,61 en el 3.er orden = quedarse en ZN.)
+
+1. **Ninguna configuración cumple: 0 de 36 corridas en total.**
+2. **El prompt experto es lo que más importa.** Con `minimal`, 14 de 18 corridas terminan
+   sin mejorar el punto de partida y entre el 62 y el 68 % de las propuestas se rechazan
+   (Ms > 3 en 81 casos; 16 propuestas habrían **inestabilizado el lazo**; 20 piden cambios de
+   más de 3×). Las propuestas `minimal` son además «redondas» (39–66 % con un solo decimal, frente a 0 % en `expert` · FT revelada; p. ej.
+   Kp = 1, Ki = 0,6, Kd = 1): el modelo adivina en vez de ajustar. Ahorra ≈ 30 % de tokens,
+   pero no sirve.
+3. **Revelar la función de transferencia no ayuda de forma consistente.** Mejora la térmica
+   con prompt experto (ahora baja Ki en el 27 % de las propuestas, antes nunca; violación
+   mínima 5,24 → 2,73) y da **la corrida más cercana a cumplir de todo el experimento**
+   (2.º orden, corrida 3: Kp 0,80, Ki 0,51, Kd 0,79 → Mp 5,7 %, ts 9,7 s, falla solo
+   Ms = 2,10 > 2). Pero empeora el 3.er orden (0,19 → 1,12), y con `minimal` no cambia casi
+   nada.
+4. **Ejemplo de la falta de razonamiento sobre el compromiso:** en esa corrida casi exitosa,
+   el modelo cumple Mp y ts en la iteración 4 y después sigue subiendo Kd (Ms 2,10 → 2,45),
+   cuando lo que faltaba era bajar un poco la ganancia para reducir Ms.
+5. **Robustez:** los resguardos impidieron que llegara a la planta cualquier propuesta inestable.
+   Las inestabilidades del mapa de robustez vienen casi siempre de corridas que se quedaron en
+   ZN, que es inestable con ganancia +30 % y retardo.
+
 ## Mensaje para el video
 
 1. Un LLM pequeño (4B) y local **no cumple las especificaciones en ninguna de 9 corridas**,
@@ -88,12 +123,12 @@ puede cambiar la conclusión, así que conviene reportar todas (figura `resultad
    el sobreimpulso lo causa un Ki alto).
 3. **Los resguardos son imprescindibles:** bloquearon 14 propuestas que habrían dado Ms > 3.
 4. Las reglas fijas ganan en el caso fácil; el óptimo numérico gana siempre pero con ~600
-   ensayos; el LLM no supera al heurístico en esta configuración.
+   ensayos; el LLM no supera al heurístico en ninguna configuración.
+5. Ablaciones: el prompt experto es indispensable (con `minimal` casi nunca mejora ZN);
+   revelar el modelo de la planta ayuda en unos casos y perjudica en otros, así que el cuello
+   de botella es el razonamiento del modelo de 4B y no la información disponible.
 
-## Próximos pasos sugeridos (antes del 11/12)
+## Próximos pasos sugeridos (opcional)
 
-- Ablaciones con el mismo modelo, en la máquina local:
-  `python experiments/compare_methods.py --llm lmstudio --runs 3 --prompt-styles expert minimal --information black-box revealed --workers 1 --reuse-logs`
-  (reaprovecha las corridas ya hechas; ≈ 27 corridas nuevas × 3,3 min ≈ 1,5 h).
-- Opcional: una corrida con un modelo más grande (p. ej. Gemini) para separar «LLM» de «LLM
-  de 4B».
+- Una corrida con un modelo más grande (p. ej. Gemini o Claude, `--llm gemini` / `--llm anthropic`)
+  para separar «LLM» de «LLM de 4B».
