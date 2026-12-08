@@ -1,0 +1,735 @@
+% Diapositivas del trabajo final (Beamer, tema Madrid).
+% Compilar: latexmk -pdf slides.tex   (o: pdflatex, bibtex, pdflatex, pdflatex)
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{bibliography item}[text]
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{frametitle continuation}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[round,authoryear]{natbib}
+
+\graphicspath{{figs/}}
+
+% ---------------------------------------------------------------- etiquetas
+\definecolor{litcolor}{HTML}{257DE0}
+\definecolor{owncolor}{HTML}{E0661F}
+\definecolor{methcolor}{HTML}{00916E}
+\definecolor{okcolor}{HTML}{1E8449}
+\definecolor{nocolor}{HTML}{C0392B}
+\definecolor{llmrow}{HTML}{FDF0E7}
+\newcommand{\etiqueta}[2]{\hfill{\setlength{\fboxsep}{2pt}\colorbox{#1}{\scriptsize\bfseries\color{white}\,#2\,}}}
+\newcommand{\lit}{\etiqueta{litcolor}{LITERATURA}}
+\newcommand{\propio}{\etiqueta{owncolor}{RESULTADO PROPIO}}
+\newcommand{\metodo}{\etiqueta{methcolor}{MÉTODO}}
+\newcommand{\si}{\textcolor{okcolor}{\textbf{sí}}}
+\newcommand{\no}{\textcolor{nocolor}{\textbf{no}}}
+\newcommand{\fuente}[1]{\vfill{\scriptsize\color{gray} Fuente: #1}}
+\newcommand{\Mp}{M_p}
+\newcommand{\ts}{t_s}
+\newcommand{\Ms}{M_s}
+
+\setbeamercolor{block title alerted}{bg=owncolor,fg=white}
+\setbeamercolor{block body alerted}{bg=owncolor!8}
+\setbeamercolor{block title example}{bg=methcolor,fg=white}
+\setbeamercolor{block body example}{bg=methcolor!8}
+
+\title[LLM como supervisor de ajuste PID]{Supervisión del ajuste de controladores PID\\mediante modelos de lenguaje (LLM)}
+\subtitle{Comparación en simulación frente a Ziegler-Nichols, un sintonizador por reglas y un óptimo numérico}
+\author{Miguel Santos}
+\institute[TIA 2026]{Tópicos de Inteligencia Artificial · Trabajo final}
+\date{Diciembre de 2026}
+
+\begin{document}
+
+% =================================================================== 1
+\begin{frame}
+  \titlepage
+  \centering\scriptsize Código y datos: \url{https://github.com/miguel-a-s-santos/llm-for-pid-control}
+\end{frame}
+
+% =================================================================== 2
+\begin{frame}{Recorrido}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \tableofcontents
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Cómo leer las diapositivas}
+        \small
+        {\setlength{\fboxsep}{2pt}\colorbox{litcolor}{\scriptsize\bfseries\color{white}LITERATURA}} resultados reportados por las fuentes consultadas.\\[4pt]
+        {\setlength{\fboxsep}{2pt}\colorbox{owncolor}{\scriptsize\bfseries\color{white}RESULTADO PROPIO}} números de mi simulación (carpeta \texttt{results/}).\\[4pt]
+        {\setlength{\fboxsep}{2pt}\colorbox{methcolor}{\scriptsize\bfseries\color{white}MÉTODO}} decisiones de diseño de la prueba propia.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Problema y pregunta}
+
+% =================================================================== 3
+\begin{frame}{Problema y motivación}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \begin{itemize}
+        \item El PID es el controlador más usado en la industria; su desempeño depende de tres ganancias $(K_p, K_i, K_d)$.
+        \item Las reglas clásicas (Ziegler-Nichols) se aplican con un solo ensayo, pero dan respuestas agresivas y poco robustas; el ajuste fino lo hace un experto por prueba y error.
+        \item Un LLM lee números y texto y justifica decisiones: ¿puede hacer ese ajuste fino como un ingeniero?
+        \item La literatura 2024--2026 muestra resultados con \textbf{modelos grandes en la nube}. Falta evidencia con \textbf{modelos pequeños y locales} y frente a buenas referencias.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{exampleblock}{Idea del trabajo}
+        El LLM \textbf{no} controla la planta en tiempo real. Actúa como \textbf{supervisor} del proceso de sintonía: mira la respuesta medida y propone nuevas ganancias, detrás de resguardos de seguridad.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \fuente{\citet{astrom2006}; \citet{guo2024controlagent}; \citet{narimani2025agenticcontrol}; \citet{arif2025agentic}.}
+\end{frame}
+
+% =================================================================== 4
+\begin{frame}{Pregunta central}
+  \begin{block}{}
+    \large ¿En qué medida un LLM puede supervisar el ajuste de un PID, identificando deficiencias en la respuesta y proponiendo nuevas ganancias que mejoren el desempeño frente a métodos convencionales?
+  \end{block}
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \textbf{1 · Interpretación}\\ \small ¿Traduce métricas ($\Mp$, $\ts$, $\Ms$\dots) en diagnósticos y cambios de ganancia coherentes?
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \textbf{2 · Desempeño}\\ \small ¿Cumple especificaciones donde Ziegler-Nichols y las reglas fijas no? ¿Con cuántos ensayos?
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \textbf{3 · Confiabilidad}\\ \small ¿Qué tan variable es entre corridas, qué tan robusto es su controlador y qué resguardos hacen falta?
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Conceptos y antecedentes}
+
+% =================================================================== 5
+\begin{frame}{El controlador PID en lazo cerrado \lit}
+  \centering
+  \begin{tikzpicture}[node distance=0.9cm, every node/.style={font=\small},
+      blk/.style={draw, rounded corners, minimum height=0.8cm, minimum width=1.8cm, fill=white},
+      >={Stealth}]
+    \node (r) {$r(t)$};
+    \node[draw, circle, right=0.7cm of r, inner sep=1pt] (sum) {$\Sigma$};
+    \node[blk, right=of sum] (pid) {PID};
+    \node[blk, right=of pid] (g) {Planta $G(s)$};
+    \node[right=0.9cm of g] (y) {$y(t)$};
+    \draw[->] (r) -- (sum);
+    \draw[->] (sum) -- node[above] {$e$} (pid);
+    \draw[->] (pid) -- node[above] {$u$} (g);
+    \draw[->] (g) -- coordinate (tap) (y);
+    \draw[->] (tap) -- ++(0,-0.9) -| node[pos=0.95, left] {$-$} (sum);
+  \end{tikzpicture}
+  \[ u(t) = K_p\, e(t) + K_i \int_0^t e(\tau)\,d\tau + K_d\, \frac{de(t)}{dt} \]
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\textbf{$K_p$ proporcional}\\\small Más rápido, pero más sobreimpulso y menos margen de estabilidad.\end{column}
+    \begin{column}{0.31\textwidth}\textbf{$K_i$ integral}\\\small Elimina el error de régimen y rechaza perturbaciones; en exceso, oscila.\end{column}
+    \begin{column}{0.31\textwidth}\textbf{$K_d$ derivativo}\\\small Agrega amortiguamiento; amplifica ruido y, con retardo, puede desestabilizar.\end{column}
+  \end{columns}
+  \vspace{0.6em}
+  {\footnotesize Implementación usada: PID paralelo, derivada sobre la medición con filtro de primer orden ($N=10$).}
+  \fuente{\citet[cap.~3]{astrom2006}; \citet{ogata2010}.}
+\end{frame}
+
+% =================================================================== 6
+\begin{frame}{Cómo se mide un ``buen'' ajuste \lit}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \textbf{Respuesta al escalón}
+      \begin{itemize}\small
+        \item $\Mp$: sobreimpulso máximo [\%]
+        \item $t_r$: tiempo de subida (10--90\,\%)
+        \item $\ts$: tiempo de establecimiento (banda $\pm 2$\,\%)
+        \item $e_{ss}$: error en régimen permanente
+        \item $\mathrm{IAE}=\int|e|\,dt$, \ $\mathrm{ITAE}=\int t|e|\,dt$
+      \end{itemize}
+      \textbf{Robustez}
+      \begin{itemize}\small
+        \item $\Ms = \max_\omega |1/(1+GC)|$: sensibilidad máxima; valores típicos recomendados entre 1,4 y 2.
+        \item Márgenes de ganancia (MG) y de fase (MF).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{exampleblock}{Especificaciones elegidas para la prueba \hfill\scriptsize(método)}
+        \footnotesize\setlength{\tabcolsep}{4pt}
+        \begin{tabular}{lcccc}
+          \toprule
+          Planta & $\Mp$ & $\ts$ & $e_{ss}$ & $\Ms$ \\
+          \midrule
+          Térmica con retardo & $\le 10$\,\% & $\le 15$\,s & $\le 0{,}02$ & $\le 2$ \\
+          2.º orden subamort. & $\le 10$\,\% & $\le 10$\,s & $\le 0{,}02$ & $\le 2$ \\
+          3.\textsuperscript{er} orden $(s+1)^{-3}$ & $\le 10$\,\% & $\le 8$\,s & $\le 0{,}02$ & $\le 2$ \\
+          \bottomrule
+        \end{tabular}\\[6pt]
+        Se exige velocidad \textbf{y} robustez a la vez: ese conflicto vuelve difícil el ajuste.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \fuente{definiciones de \citet{astrom2006} y \citet{ogata2010}; especificaciones: elección propia.}
+\end{frame}
+
+% =================================================================== 7
+\begin{frame}{Sintonía clásica: reglas de una sola prueba \lit}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright}p{3.2cm}>{\raggedright}p{2.9cm}>{\raggedright}p{4.1cm}X}
+    \toprule
+    Método & Ensayo necesario & Fórmula PID & Comportamiento esperado \\
+    \midrule
+    Ziegler-Nichols, lazo cerrado & Ganancia y período últimos $K_u$, $T_u$ & $K_p=0{,}6K_u$, $T_i=T_u/2$, $T_d=T_u/8$ & Decaimiento de $\tfrac14$: rápido, oscilatorio, poco robusto \\
+    Ziegler-Nichols, curva de reacción & Escalón en lazo abierto $(K, L, T)$ & $K_p=1{,}2T/(KL)$, $T_i=2L$, $T_d=L/2$ & Similar; supone planta de 1.\textsuperscript{er} orden con retardo \\
+    Tyreus-Luyben & $K_u$ y $T_u$ & $K_p=K_u/2{,}2$, $T_i=2{,}2T_u$, $T_d=T_u/6{,}3$ & Más conservador: menos sobreimpulso, más lento \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{1em}
+  \begin{block}{}
+    \citet{astrom2006} señalan que el criterio de decaimiento de un cuarto produce lazos poco amortiguados y poco robustos, y recomiendan diseñar con una restricción explícita sobre $\Ms$. Ninguna de estas reglas permite pedir especificaciones concretas.
+  \end{block}
+  \fuente{\citet{ziegler1942}; \citet{tyreus1992}; \citet{astrom2006}.}
+\end{frame}
+
+% =================================================================== 8
+\begin{frame}{LLM en diseño y ajuste de control: antecedentes \lit}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright}p{2.6cm}>{\raggedright}X>{\raggedright}p{2.8cm}>{\raggedright\arraybackslash}p{3.6cm}}
+    \toprule
+    Trabajo & Qué hace el LLM & LLM usados & Banco de prueba \\
+    \midrule
+    \textbf{ControlAgent}\\\citet{guo2024controlagent} & Agentes que diseñan el controlador; un agente Python calcula y verifica; memoria de historial y realimentación & GPT-4o (y otros) & ControlEval: 500 tareas, 10 clases de plantas \\
+    \textbf{AgenticControl}\\\citet{narimani2025agenticcontrol} & Seis agentes (actor, crítico, juez\dots) con mensajes JSON y refinamiento iterativo & DeepSeek-V3, GPT-4o mini, Llama-4, Gemma 2, DeepSeek-R1-70B & Motor DC, bola y viga, péndulo invertido simple y doble \\
+    \textbf{Agentic AI PID}\\\citet{arif2025agentic} & Agente monitor decide cuándo reajustar; agente optimizador propone $K_p, K_i, K_d$ en un rango seguro & o3-mini y GPT-4.1-mini & Servomotor real (Quanser QUBE-Servo 2) \\
+    \textbf{Tanque de agua}\\\citet{wen2026watertank} & Experimento usando un LLM para controlar un sistema de tanque de agua & -- & Control de nivel \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.8em}
+
+  \small Patrón común: \textbf{el LLM razona, el simulador calcula}. Es el patrón que adopta mi supervisor.
+\end{frame}
+
+% =================================================================== 9
+\begin{frame}{Qué reportan esos trabajos \lit}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \textbf{ControlAgent (GPT-4o): tasa de éxito en ControlEval}\\[3pt]
+      \scriptsize\setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{lrrr}
+        \toprule
+        Clase de planta & LLM solo & PIDtune & ControlAgent \\
+        \midrule
+        1.\textsuperscript{er} orden (rápido) & 8\,\% & 56\,\% & 100\,\% \\
+        2.º orden (lento) & 13\,\% & 78\,\% & 91\,\% \\
+        2.º orden inestable & 0,4\,\% & 11\,\% & 97\,\% \\
+        Con retardo & 16\,\% & 100\,\% & 97\,\% \\
+        Orden superior & 2\,\% & 50\,\% & 82\,\% \\
+        \bottomrule
+      \end{tabular}\\[4pt]
+      Un LLM \textbf{sin} herramientas ni iteración casi nunca acierta; con cálculo externo y realimentación supera a PIDtune.
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \footnotesize
+      \textbf{AgenticControl.} Péndulo invertido: PID de los agentes con MSE 0,269 frente a 0,457 de PIDTuner ($\approx 41$\,\% menos en la tabla; el resumen informa 55\,\%). En el motor DC no alcanzó todas las metas tras 27 iteraciones; los cinco LLM dieron resultados distintos.\\[6pt]
+      \textbf{Arif \& Rahim (hardware real).} Los agentes redujeron IAE, ISE y RMSE en el servomotor y respetaron siempre el rango seguro, pero las ganancias variaron entre corridas y, sin prompt guía, el agente a veces abortó el ajuste.
+    \end{column}
+  \end{columns}
+  \fuente{\citet[tabla 2]{guo2024controlagent}; \citet[tablas 2--4]{narimani2025agenticcontrol}; \citet{arif2025agentic}.}
+\end{frame}
+
+% =================================================================== 10
+\begin{frame}{Riesgos que la literatura ya advierte \lit}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item \textbf{Sin garantías de estabilidad:} hace falta verificación numérica externa.
+        \item \textbf{No determinismo:} distintas corridas dan ganancias distintas.
+        \item \textbf{Aritmética poco confiable:} por eso ControlAgent delega el cálculo a Python.
+        \item \textbf{Dependencia del modelo:} casi todo se reporta con modelos grandes en la nube.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{exampleblock}{Consecuencias para mi diseño}
+        \small
+        \begin{itemize}
+          \item El simulador mide; el LLM solo razona sobre números.
+          \item Resguardos duros antes de aplicar una propuesta.
+          \item Varias corridas por planta.
+          \item Referencias fuertes: reglas fijas y óptimo numérico, no solo ZN.
+          \item Un modelo \textbf{pequeño y local} (4 mil millones de parámetros).
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \fuente{\citet{guo2024controlagent}; \citet{narimani2025agenticcontrol}; \citet{arif2025agentic}.}
+\end{frame}
+
+\section{Prueba propia}
+
+% =================================================================== 11
+\begin{frame}
+  \centering\Large\textcolor{owncolor}{\textbf{Prueba propia en simulación}}\\[1em]
+  \normalsize Todo lo que sigue fue obtenido con el código del repositorio\\(Python, python-control, NumPy, SciPy) y es reproducible con un comando.
+\end{frame}
+
+% =================================================================== 12
+\begin{frame}{Tres plantas de referencia \metodo}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \textbf{Térmica con retardo}
+      \[ G(s)=\frac{e^{-2s}}{10s+1} \]
+      \small Proceso lento dominado por el retardo, típico de temperatura o nivel.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \textbf{2.º orden subamortiguado}
+      \[ G(s)=\frac{e^{-0{,}5s}}{s^2+0{,}6s+1} \]
+      \small $\zeta=0{,}3$: oscilatorio, análogo a un lazo mecánico o servo.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \textbf{3.\textsuperscript{er} orden}
+      \[ G(s)=\frac{1}{(s+1)^3} \]
+      \small Benchmark clásico de la literatura PID; $K_u=8$ analítico.
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{itemize}\small
+    \item Simulación con retardo exacto; estabilidad y $\Ms$ con aproximación de Padé de orden 8.
+    \item Cada ensayo: escalón de referencia y perturbación de carga; 15 métricas por ensayo.
+  \end{itemize}
+\end{frame}
+
+% =================================================================== 13
+\begin{frame}{Arquitectura del supervisor \metodo}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm, every node/.style={font=\footnotesize, align=center},
+      blk/.style={draw, rounded corners, minimum height=0.95cm, text width=2.2cm, fill=white},
+      >={Stealth}]
+    \node[blk] (p) {Planta $G(s)$\\simulada};
+    \node[blk, right=of p] (s) {Simulación PID};
+    \node[blk, right=of s] (m) {Métricas\\$\Mp$, $\ts$, IAE, $\Ms$};
+    \node[blk, right=of m, fill=owncolor!12, draw=owncolor] (l) {\textbf{LLM supervisor}\\diagnóstico + JSON};
+    \node[blk, right=of l, fill=methcolor!12, draw=methcolor] (g) {\textbf{Resguardos}};
+    \draw[->] (p) -- (s); \draw[->] (s) -- (m); \draw[->] (m) -- (l); \draw[->] (l) -- (g);
+    \draw[->] (g.south) -- ++(0,-0.45) -| node[pos=0.25, below] {nuevas ganancias $K_p, K_i, K_d$} (p.south);
+  \end{tikzpicture}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \textbf{En cada iteración}
+      \begin{itemize}\small
+        \item El LLM recibe especificaciones, límites y \textbf{todo el historial} de ensayos.
+        \item Responde un JSON: diagnóstico, razonamiento, $K_p, K_i, K_d$, efecto esperado.
+        \item Si un resguardo rechaza la propuesta, sigue el controlador anterior y el motivo vuelve al LLM.
+        \item Máximo 10 iteraciones; se reporta el mejor controlador.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{exampleblock}{Resguardos}
+        \small
+        \begin{itemize}
+          \item Ganancias en $[0,\ 5\times$ inicial$]$
+          \item Cambio máximo $\times 3$ por iteración
+          \item Lazo cerrado estable (polos con Padé)
+          \item Rechazo si $\Ms > 3$
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \fuente{patrón inspirado en \citet{guo2024controlagent} y \citet{arif2025agentic}; implementación propia en \texttt{src/llm/supervisor.py}.}
+\end{frame}
+
+% =================================================================== 14
+\begin{frame}[fragile]{Qué ve el LLM: prompt estructurado \metodo}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{block}{}
+\tiny
+\begin{verbatim}
+You are a control engineer supervising the tuning
+of a PID controller. [...] All metrics are computed by
+a numerical simulator: trust them, do not recompute.
+
+PID tuning knowledge (Astrom & Hagglund, 2006):
+- Increasing Kp: faster rise, more overshoot [...]
+- Ms > 2 indicates poor robustness.
+- Change the gains gradually (10-50 % per iteration)
+  and learn from the history [...]
+
+Before proposing gains, reason step by step:
+1. Compare each metric with its specification.
+2. Identify the dominant problem.
+3. Decide which gain(s) to change, using the history.
+\end{verbatim}
+\end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item \textbf{Prompt ``experto''}: rol, base de conocimiento de sintonía y razonamiento paso a paso (variante principal).
+        \item Planta como \textbf{caja negra}: el LLM no ve $G(s)$, solo métricas, como en una planta real.
+        \item Salida restringida por \textbf{esquema JSON}, validada antes de aplicarse.
+        \item Ablaciones: prompt ``mínimo'' (sin conocimiento ni pasos) y función de transferencia revelada.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \fuente{prompt completo en \texttt{src/llm/prompts.py} (en inglés, idioma del código).}
+\end{frame}
+
+% =================================================================== 15
+\begin{frame}{Diseño experimental: cinco formas de ajustar \metodo}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright}p{4.2cm}Xr}
+    \toprule
+    Método & Qué es & Ensayos \\
+    \midrule
+    ZN lazo cerrado, ZN curva de reacción, Tyreus-Luyben & Reglas clásicas de una prueba & 1 \\
+    Heurístico (reglas) & ``Sistema experto'' sin LLM: reglas de dedo, mismo lazo y resguardos & $\le 10$ \\
+    \rowcolor{llmrow}\textbf{LLM: Qwen3-4B-Instruct-2507} & Modelo local de 4 mil millones de parámetros (LM Studio); 3 corridas por planta; 4 configuraciones de prompt e información (36 corridas) & $\le 10$ \\
+    Óptimo numérico & Nelder-Mead con 3 puntos de partida: cota de lo alcanzable & 580--700 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\textbf{Mismo punto de partida}\\\small Todos los supervisores parten de ZN en lazo cerrado.\end{column}
+    \begin{column}{0.31\textwidth}\textbf{Mismo presupuesto}\\\small 10 ensayos para reglas y LLM, como en una planta real.\end{column}
+    \begin{column}{0.31\textwidth}\textbf{Robustez}\\\small Controlador final probado con ganancia $+30$\,\%, retardo extra y ambos.\end{column}
+  \end{columns}
+  \fuente{\texttt{python experiments/compare\_methods.py --llm lmstudio --workers 1}; Windows, LM Studio, temperatura por defecto. \citet{qwen2025qwen3}; \citet{nelder1965}.}
+\end{frame}
+
+\section{Resultados}
+
+% =================================================================== 16
+\begin{frame}{Línea base: ningún método clásico cumple \propio}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{third_order_lag_servo.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \footnotesize
+      \begin{tabular}{llrrr}
+        \toprule
+        Planta & Método & $\Mp$ & $\ts$ [s] & $\Ms$ \\
+        \midrule
+        Térmica & ZN-LC & 56,6\,\% & 19,0 & 2,61 \\
+                & T-L & 0\,\% & 13,7 & 2,33 \\
+        \midrule
+        2.º orden & ZN-LC & 2,4\,\% & 15,9 & 2,19 \\
+                  & ZN-CR & 67,9\,\% & $\infty$ & 20,4 \\
+        \midrule
+        3.\textsuperscript{er} orden & ZN-LC & 52,8\,\% & 9,7 & 2,24 \\
+                    & T-L & 0,9\,\% & 16,9 & 1,57 \\
+        \bottomrule
+      \end{tabular}
+      \begin{itemize}\footnotesize
+        \item ZN: 53--68\,\% de sobreimpulso, como anticipa la literatura.
+        \item Tyreus-Luyben: robusto pero lento.
+        \item La curva de reacción casi inestabiliza la planta oscilatoria (MF $\approx 3^\circ$).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 17
+\begin{frame}{Resultado nominal: ¿quién cumple las especificaciones? \propio}
+  \centering\scriptsize
+  \begin{tabular}{llrrrrrrrcr}
+    \toprule
+    Planta & Método & $K_p$ & $K_i$ & $K_d$ & $\Mp$ [\%] & $\ts$ [s] & IAE & $\Ms$ & Cumple & Ensayos \\
+    \midrule
+    Térmica         & ZN lazo cerrado      & 5,10 & 1,37 & 4,75 & 56,6 & 19,0 & 5,49 & 2,61 & \no & 1 \\
+    ($\ts\le 15$ s) & Heurístico (reglas)  & 1,95 & 0,135 & 4,03 & 0,04 & 24,4 & 7,43 & 1,80 & \no & 11 \\
+    \rowcolor{llmrow} & \textbf{LLM Qwen3-4B (mediana)} & 5,10 & 1,37 & 4,75 & 56,6 & 19,0 & 5,49 & 2,61 & \no & $\le 11$ \\
+                    & Óptimo numérico      & 4,22 & 0,308 & 3,19 & 4,9 & 9,2 & 3,37 & 2,00 & \si & 700 \\
+    \midrule
+    2.º orden       & ZN lazo cerrado      & 0,783 & 0,352 & 0,436 & 2,4 & 15,9 & 2,87 & 2,19 & \no & 1 \\
+    ($\ts\le 10$ s) & Heurístico (reglas)  & 0,650 & 0,343 & 0,436 & 0 & 15,5 & 2,91 & 1,86 & \no & 11 \\
+    \rowcolor{llmrow} & \textbf{LLM Qwen3-4B (mediana)} & 0,727 & 0,326 & 0,436 & 0 & 16,1 & 3,06 & 2,01 & \no & 11 \\
+                    & Óptimo numérico      & 0,628 & 0,554 & 0,868 & 5,1 & 5,8 & 1,94 & 2,00 & \si & 644 \\
+    \midrule
+    3.\textsuperscript{er} orden & ZN lazo cerrado & 4,80 & 2,65 & 2,18 & 52,8 & 9,7 & 2,22 & 2,24 & \no & 1 \\
+    ($\ts\le 8$ s)  & Heurístico (reglas)  & 2,51 & 0,536 & 2,18 & 0 & 5,8 & 1,86 & 1,40 & \si & 7 \\
+    \rowcolor{llmrow} & \textbf{LLM Qwen3-4B (mediana)} & 3,66 & 2,02 & 3,61 & 23,1 & 7,6 & 2,14 & 1,65 & \no & 11 \\
+                    & Óptimo numérico      & 6,36 & 0,886 & 4,53 & 3,4 & 4,1 & 1,19 & 2,00 & \si & 582 \\
+    \bottomrule
+  \end{tabular}
+  \fuente{fila LLM: corrida mediana de 3 (prompt experto, caja negra). Tabla completa en \texttt{results/comparison/resultados.md}.}
+\end{frame}
+
+% =================================================================== 18
+\begin{frame}{El LLM local no cumplió en ninguna de las 9 corridas \propio}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering{\Huge\textcolor{owncolor}{\textbf{0 / 9}}}\\\footnotesize corridas del LLM que cumplieron todas las especificaciones\end{column}
+    \begin{column}{0.31\textwidth}\centering{\Huge\textcolor{litcolor}{\textbf{1 / 3}}}\\\footnotesize plantas donde cumplió el heurístico (3.\textsuperscript{er} orden, 6 iteraciones)\end{column}
+    \begin{column}{0.31\textwidth}\centering{\Huge\textcolor{violet}{\textbf{3 / 3}}}\\\footnotesize plantas donde cumplió el óptimo numérico (580--700 simulaciones)\end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \centering\includegraphics[width=0.95\textwidth]{resultado_por_corrida.png}\\
+  \raggedright\footnotesize Dos corridas quedan a un paso: 2.º orden corrida 3 ($\Mp$ 8,6\,\%, $\ts$ 11,1 s frente a 10 s) y 3.\textsuperscript{er} orden corrida 2 ($\Mp$ 9\,\%, $\ts$ 9,5 s frente a 8 s). En la térmica, las 3 corridas terminan en ZN.
+  \fuente{violación = suma de excesos relativos sobre cada especificación (0 = cumple); escala logarítmica.}
+\end{frame}
+
+% =================================================================== 19
+\begin{frame}{Cómo se mueve cada corrida en el plano $\Mp$--$\ts$ \propio}
+  \centering\includegraphics[width=\textwidth]{trayectorias_mp_ts.png}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\footnotesize\textbf{Térmica:} el LLM se aleja de la zona verde; las reglas bajan el sobreimpulso pero se vuelven lentas.\end{column}
+    \begin{column}{0.31\textwidth}\footnotesize\textbf{2.º orden:} las corridas giran alrededor de ZN; solo la corrida 3 se acerca a la zona.\end{column}
+    \begin{column}{0.31\textwidth}\footnotesize\textbf{3.\textsuperscript{er} orden:} buen primer paso; luego la corrida 1 se desplaza a la derecha durante 9 iteraciones.\end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 20
+\begin{frame}{Respuesta temporal en el 3.\textsuperscript{er} orden \propio}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\linewidth]{respuesta_third_order_lag.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}\small
+        \item El LLM (rosa, corrida mediana) bajó el sobreimpulso de ZN de 53\,\% a 23\,\%, pero no por debajo del 10\,\% exigido.
+        \item Las reglas (amarillo) y el óptimo (violeta) entran en la banda antes de 8 s.
+        \item El óptimo usa más acción de control (pico de $u\approx 6$): es el precio de ser más rápido.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 21
+\begin{frame}{Qué ganancias propuso el LLM en cada iteración \propio}
+  \begin{columns}[c]
+    \begin{column}{0.64\textwidth}
+      \includegraphics[width=\linewidth]{ganancias_por_iteracion.png}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}\footnotesize
+        \item \textbf{Térmica:} el problema de ZN es un $K_i$ alto (óptimo 0,31). En 30 propuestas el LLM \textbf{nunca bajó $K_i$}; el 47\,\% fueron rechazadas por $\Ms>3$ (cruces rojas).
+        \item \textbf{2.º orden:} $K_p$ y $K_i$ suben y bajan $\pm 10$\,\% en ciclo; $K_d$, que era lo que faltaba, casi no se toca.
+        \item \textbf{3.\textsuperscript{er} orden:} la corrida 1 repite el mismo ajuste 9 veces mientras el IAE empeora de 2,09 a 4,64.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 22
+\begin{frame}{El error es de razonamiento de control, no de formato \propio}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Cuando acierta} (3.\textsuperscript{er} orden, iteración 1)
+      \begin{alertblock}{}
+        \small\itshape ``The dominant problem is excessive overshoot and poor stability margins, indicating a need to reduce Kp and Ki\dots{} We reduce Kp by 30\%, reduce Ki by 30\%, and increase Kd by 20\%.''
+      \end{alertblock}
+      {\scriptsize Resultado: $\Mp$ bajó de 52,8\,\% a 30,4\,\%. Mismo sentido que el heurístico y que un manual.}\\[6pt]
+      \textbf{Cuando se equivoca} (térmica)
+      \begin{alertblock}{}
+        \small\itshape ``Ki is low \dots{} slightly increase Ki''
+      \end{alertblock}
+      {\scriptsize Con $K_i = 1{,}37$, cuatro veces el valor del óptimo: un diagnóstico convincente y falso.}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Lo que muestran los registros}
+        \small
+        \begin{itemize}
+          \item 100\,\% de respuestas en JSON válido y con justificación.
+          \item Solo 30 a 48\,\% de los pasos mejoran la violación.
+          \item 4 propuestas repiten ganancias ya probadas: no usa el historial.
+          \item Variabilidad alta entre corridas iguales: violación final 0,11--0,65 (2.º orden) y 0,19--1,94 (3.\textsuperscript{er} orden).
+          \item Costo: $\approx 38\,000$ tokens y $\approx 3{,}3$ min por corrida ($\approx 19$ s por llamada).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 23
+\begin{frame}{Ablaciones: ¿más información o mejor prompt? \propio}
+  \centering\includegraphics[width=0.82\textwidth]{ablaciones.png}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{alertblock}{0 de 36}\scriptsize
+        Ninguna de las 4 configuraciones (prompt experto o mínimo $\times$ caja negra o $G(s)$ revelada) cumple en ninguna corrida.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{alertblock}{El prompt experto pesa más}\scriptsize
+        Con prompt mínimo, 14 de 18 corridas no mejoran ZN; se rechaza el 62--68\,\% de las propuestas (16 habrían inestabilizado el lazo). Valores ``redondos'' ($K_p=1$, $K_i=0{,}6$): adivina.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{alertblock}{Revelar $G(s)$ no ayuda siempre}\scriptsize
+        Mejora la térmica (ahora baja $K_i$) y da la corrida más cercana ($\Mp$ 5,7\,\%, $\ts$ 9,7 s, falla solo $\Ms=2{,}10$), pero empeora el 3.\textsuperscript{er} orden.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 24
+\begin{frame}{Robustez: cumplir en nominal no basta \propio}
+  \centering\includegraphics[width=\textwidth]{robustez_mapa.png}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\footnotesize El \textbf{óptimo} queda justo en $\Ms=2$: el mejor en nominal y el más frágil (inestable en el 3.\textsuperscript{er} orden con ganancia $+30$\,\% y retardo).\end{column}
+    \begin{column}{0.31\textwidth}\footnotesize El \textbf{LLM} hereda la fragilidad de ZN en la térmica; en las otras dos plantas es estable en los 4 escenarios, aunque no cumple fuera del nominal.\end{column}
+    \begin{column}{0.31\textwidth}\footnotesize Las \textbf{reglas} son las más robustas (estables siempre), al precio de ser lentas.\end{column}
+  \end{columns}
+\end{frame}
+
+\section{Discusión y conclusiones}
+
+% =================================================================== 25
+\begin{frame}{Literatura frente a resultado propio}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Literatura: modelos grandes, con herramientas}
+        \small
+        \begin{itemize}
+          \item ControlAgent (GPT-4o): 82--100\,\% de éxito por clase, por encima de PIDtune.
+          \item AgenticControl: mejora sobre PIDTuner en el péndulo, con variación entre LLM.
+          \item Arif \& Rahim: reducción de errores en hardware real, con variabilidad entre corridas.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Propio: modelo de 4B parámetros, local}
+        \small
+        \begin{itemize}
+          \item 0 de 9 corridas cumplen; reglas: 1 de 3 plantas; óptimo: 3 de 3.
+          \item Respuestas bien formadas, pero diagnósticos a veces equivocados y sin uso del historial.
+          \item Ablaciones: 0 de 36; sin prompt experto casi nunca mejora ZN; revelar $G(s)$ no ayuda de forma consistente.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \small\textbf{Lectura conjunta:} mis resultados no contradicen la literatura; muestran su condición. Lo que funciona en esos trabajos es la combinación de un modelo grande, cálculo externo y realimentación estructurada. Con el mismo esquema, un modelo pequeño recita bien el conocimiento de manual, pero no lo aplica de forma confiable ni busca bien bajo especificaciones en conflicto.
+\end{frame}
+
+% =================================================================== 26
+\begin{frame}{Respuesta a la pregunta central}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright}p{2.9cm}X}
+    \toprule
+    Subpregunta & Respuesta con la evidencia propia \\
+    \midrule
+    1 · Interpretación & Parcialmente: en el 3.\textsuperscript{er} orden identifica el problema y propone la dirección correcta; en la térmica da un diagnóstico falso (``Ki is low'') durante 30 propuestas. No aprende de iteraciones previas. \\
+    2 · Desempeño & Mejora a ZN en dos de tres plantas y dos corridas quedan a 1--1,5 s de cumplir, pero 0 de 9 cumplen (0 de 36 con ablaciones). No supera al sintonizador por reglas. \\
+    3 · Confiabilidad & Variabilidad alta entre corridas iguales y $\approx 3{,}3$ min por corrida. Los resguardos son indispensables: bloquearon todas las propuestas peligrosas, incluidas 16 que habrían inestabilizado el lazo. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{1em}
+  \begin{alertblock}{En qué medida}
+    Como intérprete y explicador, sí; como optimizador autónomo, un LLM pequeño no alcanza. El valor práctico está en combinarlo con un optimizador numérico y verificación de robustez.
+  \end{alertblock}
+\end{frame}
+
+% =================================================================== 27
+\begin{frame}{Limitaciones}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small
+        \item \textbf{Un solo modelo:} Qwen3-4B local; la conclusión vale para modelos pequeños.
+        \item \textbf{Pocas repeticiones:} 3 corridas por configuración; suficiente para ver variabilidad, no para intervalos de confianza.
+        \item \textbf{Dos variantes de prompt:} experto y mínimo; no se exploraron otros formatos (p.\,ej., ejemplos resueltos).
+        \item \textbf{Solo simulación:} plantas lineales, sin saturación ni hardware.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small
+        \item \textbf{Especificaciones exigentes elegidas por mí:} otras más laxas podrían cambiar el balance.
+        \item \textbf{Referencia ``óptimo'':} Nelder-Mead es local; es una cota práctica, no el óptimo global.
+        \item \textbf{Temperatura de muestreo} por defecto del servidor local; no se estudió su efecto.
+        \item \textbf{Literatura:} bancos y métricas distintos; los números no son directamente comparables con los míos.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 28
+\begin{frame}{Conclusiones y posibles mejoras}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Conclusiones}
+      \begin{itemize}\small
+        \item Ziegler-Nichols confirma la literatura: rápido y poco robusto; no cumple en ninguna planta.
+        \item Un LLM pequeño y local da justificaciones convincentes pero no siempre correctas, y no cumple en 10 ensayos (0 de 36 corridas).
+        \item El cuello de botella es el razonamiento del modelo, no la información: revelar $G(s)$ no lo arregla.
+        \item Un sistema de reglas simple es una referencia más exigente que ZN.
+        \item Desempeño nominal y robustez compiten: el óptimo cumple pero es frágil.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Posibles mejoras}
+      \begin{itemize}\small
+        \item Repetir con modelos grandes (Gemini, Claude, GPT) para separar ``LLM'' de ``LLM de 4B''.
+        \item Híbrido: el LLM elige objetivo y región; un optimizador hace la búsqueda numérica.
+        \item Dar al LLM herramientas (sensibilidad de cada métrica a cada ganancia).
+        \item Incluir robustez en la especificación.
+        \item Validar en una planta física de laboratorio.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 29
+\begin{frame}[fragile]{Uso de herramientas de IA y reproducibilidad}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Declaración de uso de IA}
+        \small
+        \begin{itemize}
+          \item El LLM supervisor (Qwen3-4B-Instruct-2507) es el objeto de estudio.
+          \item Usé un asistente de IA (Claude) como apoyo en la programación, el análisis y la preparación de las diapositivas.
+          \item Verifiqué las referencias en sus fuentes y todos los números propios salen de los archivos de resultados del repositorio.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Cómo reproducir}
+\scriptsize
+\begin{verbatim}
+pip install -r requirements.txt
+python experiments/baseline_pid.py
+python experiments/compare_methods.py   # offline
+# LLM local (LM Studio en localhost:1234):
+python experiments/compare_methods.py \
+  --llm lmstudio --workers 1 --reuse-logs \
+  --prompt-styles expert minimal \
+  --information black-box revealed
+python experiments/analyze_llm_runs.py
+\end{verbatim}
+        \footnotesize Logs JSON de cada iteración en \texttt{results/comparison/logs/}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================== 30
+\begin{frame}[allowframebreaks]{Bibliografía}
+  \scriptsize
+  \nocite{*}
+  \bibliographystyle{plainnat}
+  \bibliography{references}
+\end{frame}
+
+% =================================================================== 31
+\begin{frame}
+  \centering
+  {\LARGE\textbf{Gracias}}\\[1.2em]
+  \large Un LLM pequeño entiende qué está mal en un lazo PID,\\pero todavía no sabe arreglarlo solo.\\[0.6em]
+  \normalsize La combinación con cálculo numérico y resguardos es el camino.\\[2em]
+  \small Miguel Santos · \url{https://github.com/miguel-a-s-santos/llm-for-pid-control}
+\end{frame}
+
+\end{document}
