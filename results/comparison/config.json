@@ -1,0 +1,28 @@
+{
+  "llm": [
+    "lmstudio"
+  ],
+  "effort": "medium",
+  "reasoning_effort": null,
+  "runs": 3,
+  "prompt_styles": [
+    "expert",
+    "minimal"
+  ],
+  "information": [
+    "black-box",
+    "revealed"
+  ],
+  "max_iterations": 10,
+  "workers": 1,
+  "reuse_logs": true,
+  "plants": [
+    "fopdt_thermal",
+    "sopdt_underdamped",
+    "third_order_lag"
+  ],
+  "no_optimum": false,
+  "optimizer_evaluations": 300,
+  "noise_std": 0.01,
+  "out": "C:\\Users\\migue\\Documents\\projects\\llm-for-pid-control\\results\\comparison"
+}

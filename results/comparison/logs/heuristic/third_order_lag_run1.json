@@ -1,0 +1,371 @@
+{
+  "plant": "third_order_lag",
+  "backend": "heuristic",
+  "model": "rules-v1",
+  "prompt_style": "expert",
+  "spec": {
+    "max_overshoot_pct": 10,
+    "max_settling_time": 8,
+    "max_rise_time": null,
+    "max_steady_state_error": 0.02,
+    "max_sensitivity": 2.0,
+    "min_gain_margin": null,
+    "min_phase_margin_deg": null
+  },
+  "guardrails": {
+    "bounds": "0 <= Kp <= 24, 0 <= Ki <= 13.23, 0 <= Kd <= 10.88",
+    "max_change_factor": 3.0,
+    "max_sensitivity_hard": 3.0,
+    "upper": {
+      "kp": 24.0,
+      "ki": 13.23189349012301,
+      "kd": 10.882796185405306
+    }
+  },
+  "initial_gains": {
+    "kp": 4.8,
+    "ki": 2.646378698024602,
+    "kd": 2.176559237081061
+  },
+  "records": [
+    {
+      "iteration": 0,
+      "status": "initial",
+      "gains": {
+        "kp": 4.8,
+        "ki": 2.646378698024602,
+        "kd": 2.176559237081061
+      },
+      "proposed": null,
+      "metrics": {
+        "overshoot_pct": 52.750790976012276,
+        "rise_time": 0.9353174733064449,
+        "settling_time": 9.68,
+        "peak_time": 2.61,
+        "steady_state_error": 1.520577442848392e-07,
+        "iae": 2.2181966331994314,
+        "ise": 1.2183709863563166,
+        "itae": 5.219905862550263,
+        "max_abs_u": 5.25836400959891,
+        "u_total_variation": 11.173836843569543,
+        "stable": true,
+        "disturbance_iae": 0.46034984339575985,
+        "disturbance_max_deviation": 0.18938434716272168,
+        "disturbance_recovery_time": 9.55,
+        "gain_margin": 9.052926600907659,
+        "phase_margin_deg": 29.427887457206367,
+        "max_sensitivity": 2.243840981131015
+      },
+      "violations": [
+        "Mp = 52.75 % > 10 %",
+        "ts = 9.68 s > 8 s",
+        "Ms = 2.244 > 2"
+      ],
+      "note": "initial controller",
+      "diagnosis": "",
+      "reasoning": "",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 1,
+      "status": "accepted",
+      "gains": {
+        "kp": 4.08,
+        "ki": 1.9847840235184515,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 4.08,
+        "ki": 1.9847840235184515,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 39.11162548041756,
+        "rise_time": 1.0622052060133704,
+        "settling_time": 7.8100000000000005,
+        "peak_time": 2.82,
+        "steady_state_error": -2.7212099240614407e-10,
+        "iae": 1.9011646579438748,
+        "ise": 1.1333751204038232,
+        "itae": 3.3270299527343963,
+        "max_abs_u": 4.412750879564174,
+        "u_total_variation": 6.683294933771878,
+        "stable": true,
+        "disturbance_iae": 0.5083705235610624,
+        "disturbance_max_deviation": 0.20624653101150645,
+        "disturbance_recovery_time": 7.930000000000001,
+        "gain_margin": 10.45575659269847,
+        "phase_margin_deg": 39.2373765820613,
+        "max_sensitivity": 1.817448823751686
+      },
+      "violations": [
+        "Mp = 39.11 % > 10 %"
+      ],
+      "note": "",
+      "diagnosis": "Excessive overshoot.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 2,
+      "status": "accepted",
+      "gains": {
+        "kp": 3.468,
+        "ki": 1.4885880176388386,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 3.468,
+        "ki": 1.4885880176388386,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 26.755358280664222,
+        "rise_time": 1.224238388852058,
+        "settling_time": 7.61,
+        "peak_time": 3.0700000000000003,
+        "steady_state_error": 1.2327916465437738e-12,
+        "iae": 1.884140184112236,
+        "ise": 1.1232773779937453,
+        "itae": 3.30023313005976,
+        "max_abs_u": 3.710305091368471,
+        "u_total_variation": 4.3208313687417235,
+        "stable": true,
+        "disturbance_iae": 0.6722178585280073,
+        "disturbance_max_deviation": 0.22390461587861318,
+        "disturbance_recovery_time": 8.3,
+        "gain_margin": 11.067572696698559,
+        "phase_margin_deg": 49.10654699165016,
+        "max_sensitivity": 1.5944902106339907
+      },
+      "violations": [
+        "Mp = 26.76 % > 10 %"
+      ],
+      "note": "",
+      "diagnosis": "Excessive overshoot.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 3,
+      "status": "accepted",
+      "gains": {
+        "kp": 2.9478,
+        "ki": 1.116441013229129,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 2.9478,
+        "ki": 1.116441013229129,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 15.840528468751437,
+        "rise_time": 1.4428388684927327,
+        "settling_time": 8.6,
+        "peak_time": 3.44,
+        "steady_state_error": -3.2493518986598247e-10,
+        "iae": 1.9384812498763957,
+        "ise": 1.1619804509049618,
+        "itae": 3.762694588512371,
+        "max_abs_u": 3.1249904451782577,
+        "u_total_variation": 2.9781238755428294,
+        "stable": true,
+        "disturbance_iae": 0.896748529015381,
+        "disturbance_max_deviation": 0.24235992279393764,
+        "disturbance_recovery_time": 9.83,
+        "gain_margin": 11.154553036793347,
+        "phase_margin_deg": 58.96985397680919,
+        "max_sensitivity": 1.472463907470766
+      },
+      "violations": [
+        "Mp = 15.84 % > 10 %",
+        "ts = 8.6 s > 8 s"
+      ],
+      "note": "",
+      "diagnosis": "Excessive overshoot.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 4,
+      "status": "accepted",
+      "gains": {
+        "kp": 2.50563,
+        "ki": 0.8373307599218467,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 2.50563,
+        "ki": 0.8373307599218467,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 7.210450581649708,
+        "rise_time": 1.7666061781010818,
+        "settling_time": 9.96,
+        "peak_time": 4.5200000000000005,
+        "steady_state_error": -8.605929746607899e-09,
+        "iae": 1.9975165959589596,
+        "ise": 1.2423381803042313,
+        "itae": 4.153950670628113,
+        "max_abs_u": 2.6358263699601108,
+        "u_total_variation": 2.1848693718055032,
+        "stable": true,
+        "disturbance_iae": 1.1951681411775785,
+        "disturbance_max_deviation": 0.26163345839967467,
+        "disturbance_recovery_time": 12.07,
+        "gain_margin": 10.914539983795997,
+        "phase_margin_deg": 68.77354605193318,
+        "max_sensitivity": 1.4034058684528699
+      },
+      "violations": [
+        "ts = 9.96 s > 8 s"
+      ],
+      "note": "",
+      "diagnosis": "Excessive overshoot.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 5,
+      "status": "accepted",
+      "gains": {
+        "kp": 2.50563,
+        "ki": 0.6698646079374774,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 2.50563,
+        "ki": 0.6698646079374774,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 2.9021326642135747,
+        "rise_time": 1.951409324377091,
+        "settling_time": 8.84,
+        "peak_time": 6.73,
+        "steady_state_error": -1.856332612959477e-06,
+        "iae": 1.8426660170550313,
+        "ise": 1.2493431521114309,
+        "itae": 3.24074314010206,
+        "max_abs_u": 2.5962492343642207,
+        "u_total_variation": 2.237056407528102,
+        "stable": true,
+        "disturbance_iae": 1.4928281363821343,
+        "disturbance_max_deviation": 0.26547183698987586,
+        "disturbance_recovery_time": 16.740000000000002,
+        "gain_margin": 10.94314969482635,
+        "phase_margin_deg": 70.1181788528529,
+        "max_sensitivity": 1.400733680962497
+      },
+      "violations": [
+        "ts = 8.84 s > 8 s"
+      ],
+      "note": "",
+      "diagnosis": "Slow settling with ringing.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "iteration": 6,
+      "status": "accepted",
+      "gains": {
+        "kp": 2.50563,
+        "ki": 0.535891686349982,
+        "kd": 2.176559237081061
+      },
+      "proposed": {
+        "kp": 2.50563,
+        "ki": 0.535891686349982,
+        "kd": 2.176559237081061
+      },
+      "metrics": {
+        "overshoot_pct": 0.0,
+        "rise_time": 2.218474605776866,
+        "settling_time": 5.8100000000000005,
+        "peak_time": 40.0,
+        "steady_state_error": 2.7218005517193333e-06,
+        "iae": 1.8610384306501104,
+        "ise": 1.2760860060772905,
+        "itae": 2.5375844544101835,
+        "max_abs_u": 2.569076004829902,
+        "u_total_variation": 2.2884927874014775,
+        "stable": true,
+        "disturbance_iae": 1.8654604331465343,
+        "disturbance_max_deviation": 0.2688107731045233,
+        "disturbance_recovery_time": 22.27,
+        "gain_margin": 10.965791214616557,
+        "phase_margin_deg": 70.93483981515396,
+        "max_sensitivity": 1.3988313234003962
+      },
+      "violations": [],
+      "note": "",
+      "diagnosis": "Slow settling with ringing.",
+      "reasoning": "Rule-based adjustment.",
+      "expected_effect": "",
+      "llm_done": false,
+      "latency_s": 0.0,
+      "input_tokens": null,
+      "output_tokens": null
+    }
+  ],
+  "best_iteration": 6,
+  "stop_reason": "spec_met",
+  "wall_time_s": 0.537703900015913,
+  "summary": {
+    "best_gains": {
+      "kp": 2.50563,
+      "ki": 0.535891686349982,
+      "kd": 2.176559237081061
+    },
+    "best_metrics": {
+      "overshoot_pct": 0.0,
+      "rise_time": 2.218474605776866,
+      "settling_time": 5.8100000000000005,
+      "peak_time": 40.0,
+      "steady_state_error": 2.7218005517193333e-06,
+      "iae": 1.8610384306501104,
+      "ise": 1.2760860060772905,
+      "itae": 2.5375844544101835,
+      "max_abs_u": 2.569076004829902,
+      "u_total_variation": 2.2884927874014775,
+      "stable": true,
+      "disturbance_iae": 1.8654604331465343,
+      "disturbance_max_deviation": 0.2688107731045233,
+      "disturbance_recovery_time": 22.27,
+      "gain_margin": 10.965791214616557,
+      "phase_margin_deg": 70.93483981515396,
+      "max_sensitivity": 1.3988313234003962
+    },
+    "best_meets_spec": true,
+    "iterations_to_spec": 6,
+    "llm_calls": 6,
+    "rejected": 0,
+    "clipped": 0
+  }
+}
