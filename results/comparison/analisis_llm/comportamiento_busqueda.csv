@@ -1,0 +1,13 @@
+plant,who,proposals,rejected,evaluated,repeated,improved,worsened,kp_dir,ki_dir,kd_dir,tokens,latency_s
+fopdt_thermal,Heurístico (reglas),10,0,11,0,7,3,6/1,9/0/1,1/0,0.0,0.0
+fopdt_thermal,LLM corrida 1,10,3,8,2,1,4,1/3,0/4/6,0/4,36515.0,195.35439169988967
+fopdt_thermal,LLM corrida 2,10,1,10,0,4,5,6/4,0/10/0,3/7,37174.0,186.55898390011862
+fopdt_thermal,LLM corrida 3,10,10,1,0,0,0,9/1,0/0/10,9/1,29645.0,186.0360425998224
+sopdt_underdamped,Heurístico (reglas),10,0,11,0,5,5,6/4,6/0/4,0/0,0.0,0.0
+sopdt_underdamped,LLM corrida 1,10,0,11,1,3,7,3/7,3/0/7,3/7,35000.0,158.29532459995244
+sopdt_underdamped,LLM corrida 2,10,0,11,0,3,7,3/7,3/0/7,0/0,39674.0,192.31977349997032
+sopdt_underdamped,LLM corrida 3,10,0,11,0,3,7,4/6,2/0/8,0/2,39566.0,192.6907302000327
+third_order_lag,Heurístico (reglas),6,0,7,0,6,0,4/0,6/0/0,0/0,0.0,0.0
+third_order_lag,LLM corrida 1,10,0,11,0,2,8,10/0,10/0/0,0/10,38760.0,205.397293399903
+third_order_lag,LLM corrida 2,10,0,11,0,8,2,3/6,8/0/2,0/4,39738.0,207.99993710033596
+third_order_lag,LLM corrida 3,10,0,11,1,4,5,3/2,2/5/3,1/4,42792.0,228.43811449978966
