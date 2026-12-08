@@ -17,7 +17,22 @@ venv/
 # Experiment outputs
 results/*
 !results/.gitkeep
+!results/README.md
 
 # OS
 .DS_Store
 Thumbs.db
+
+
+# LaTeX build files
+presentation/*.aux
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.bbl
+presentation/*.blg
+presentation/*.fls
+presentation/*.fdb_latexmk
+presentation/*.vrb
