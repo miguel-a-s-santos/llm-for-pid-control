@@ -519,7 +519,11 @@
   ],
   "best_iteration": 10,
   "stop_reason": "max_iterations",
+<<<<<<< HEAD
   "wall_time_s": 1.3567818000447005,
+=======
+  "wall_time_s": 1.4046844999538735,
+>>>>>>> origin/main
   "summary": {
     "best_gains": {
       "kp": 0.6495724793138978,
