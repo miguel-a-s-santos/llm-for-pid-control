@@ -326,10 +326,10 @@ Before proposing gains, reason step by step:
     </div>
     <div>
       <ul class="small">
-        <li><b>Prompt “experto”</b>: rol, base de conocimiento de sintonía y razonamiento paso a paso (variante usada en esta corrida).</li>
+        <li><b>Prompt “experto”</b>: rol, base de conocimiento de sintonía y razonamiento paso a paso (variante principal; en las ablaciones se compara con un prompt “mínimo”).</li>
         <li>Planta como <b>caja negra</b>: el LLM no ve G(s), solo métricas, como en un ajuste en planta real.</li>
         <li>Salida restringida por <b>esquema JSON</b>, validada antes de aplicarse.</li>
-        <li>El código también permite prompt “mínimo” y planta revelada (ablaciones).</li>
+        <li>Ablaciones: prompt “mínimo” (sin conocimiento ni pasos) y función de transferencia revelada.</li>
       </ul>
     </div>
   </div>
@@ -345,7 +345,7 @@ Before proposing gains, reason step by step:
     <tr><th class="l">Método</th><th class="l">Qué es</th><th>Ensayos en lazo cerrado</th></tr>
     <tr><td>ZN lazo cerrado · ZN curva de reacción · Tyreus-Luyben</td><td class="l">Reglas clásicas de una prueba</td><td>1</td></tr>
     <tr><td>Heurístico (reglas)</td><td class="l">“Sistema experto” sin LLM: mismas reglas de dedo, mismo lazo y resguardos, parte de ZN</td><td>≤ 10</td></tr>
-    <tr class="llm"><td>LLM: Qwen3-4B-Instruct-2507</td><td class="l">Modelo local de 4 mil millones de parámetros vía LM Studio, parte de ZN, 3 corridas por planta</td><td>≤ 10</td></tr>
+    <tr class="llm"><td>LLM: Qwen3-4B-Instruct-2507</td><td class="l">Modelo local de 4 mil millones de parámetros vía LM Studio, parte de ZN, 3 corridas por planta; 4 configuraciones de prompt e información (36 corridas)</td><td>≤ 10</td></tr>
     <tr><td>Óptimo numérico</td><td class="l">Nelder-Mead con 3 puntos de partida: cota de lo alcanzable</td><td>580–700</td></tr>
   </table>
   <div class="cols c3" style="margin-top:22px">
@@ -495,6 +495,19 @@ Before proposing gains, reason step by step:
   <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>23</span></div>
 </section>
 
+<!-- 23c ─────────────────────────── Ablaciones -->
+<section class="slide">
+  <div class="badge own">Resultado propio</div>
+  <h1>Ablaciones: ¿más información o mejor prompt?</h1>
+  <img class="fig" src="figs/ablaciones.png" style="max-height:295px">
+  <div class="cols c3" style="margin-top:12px">
+    <div class="card own"><h2>0 de 36</h2><p style="font-size:16.5px;line-height:1.38;margin:0">Ninguna de las 4 configuraciones (prompt experto o mínimo × planta caja negra o FT revelada) cumple en ninguna corrida.</p></div>
+    <div class="card own"><h2>El prompt experto pesa más</h2><p style="font-size:16.5px;line-height:1.38;margin:0">Con prompt mínimo, 14 de 18 corridas no mejoran ZN y se rechaza el 62–68 % de las propuestas (16 habrían inestabilizado el lazo). Propone valores “redondos” (K<sub>p</sub> = 1, K<sub>i</sub> = 0,6): adivina.</p></div>
+    <div class="card own"><h2>Revelar G(s) no ayuda siempre</h2><p style="font-size:16.5px;line-height:1.38;margin:0">Mejora la térmica (ahora baja K<sub>i</sub>) y da la corrida más cercana de todo el experimento (M<sub>p</sub> 5,7 %, t<sub>s</sub> 9,7 s, solo falla M<sub>s</sub> = 2,10), pero empeora el 3.er orden.</p></div>
+  </div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>24</span></div>
+</section>
+
 <!-- 23b ─────────────────────────── Robustez -->
 <section class="slide">
   <div class="badge own">Resultado propio</div>
@@ -506,7 +519,7 @@ Before proposing gains, reason step by step:
     <div class="card own"><p class="small">Las <b>reglas</b> son las más robustas (estables siempre), al precio de ser lentas.</p></div>
   </div>
   
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>24</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>25</span></div>
 </section>
 
 <!-- 24 ─────────────────────────── Sección discusión -->
@@ -534,13 +547,14 @@ Before proposing gains, reason step by step:
         <li>0 de 9 corridas cumplen; reglas fijas: 1 de 3 plantas; óptimo: 3 de 3.</li>
         <li>Respuestas siempre bien formadas, pero diagnósticos a veces equivocados (“Ki is low”) y sin uso del historial: pasos fijos, ciclos, deriva.</li>
         <li>Dos corridas quedan a un paso de cumplir; otras, lejos: alta variabilidad entre corridas iguales.</li>
+        <li>Ablaciones: 0 de 36; sin el prompt experto casi nunca mejora ZN; revelar G(s) no ayuda de forma consistente.</li>
       </ul>
     </div>
   </div>
-  <div class="card" style="margin-top:22px">
-    <p class="small"><b>Lectura conjunta:</b> mis resultados no contradicen la literatura; muestran su condición. Lo que funciona en esos trabajos es la combinación de un modelo grande, cálculo externo y realimentación estructurada. El mismo esquema con un modelo pequeño recita bien el conocimiento de manual, pero no lo aplica de forma confiable ni busca bien bajo especificaciones en conflicto.</p>
+  <div class="card" style="margin-top:16px">
+    <p style="font-size:17px;margin:0"><b>Lectura conjunta:</b> mis resultados no contradicen la literatura; muestran su condición. Lo que funciona en esos trabajos es la combinación de un modelo grande, cálculo externo y realimentación estructurada. El mismo esquema con un modelo pequeño recita bien el conocimiento de manual, pero no lo aplica de forma confiable ni busca bien bajo especificaciones en conflicto.</p>
   </div>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>26</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>27</span></div>
 </section>
 
 <!-- 26 ─────────────────────────── Respuesta a las subpreguntas -->
@@ -550,10 +564,10 @@ Before proposing gains, reason step by step:
     <tr><th class="l" style="width:22%">Subpregunta</th><th class="l">Respuesta con la evidencia propia</th></tr>
     <tr><td><b>1 · Interpretación</b></td><td class="l">Parcialmente: en el 3.er orden identifica el problema y propone la dirección correcta; en la térmica da un diagnóstico falso (“Ki is low”) durante 30 propuestas. No aprende de iteraciones previas.</td></tr>
     <tr><td><b>2 · Desempeño</b></td><td class="l">Mejora a ZN en dos de tres plantas (3.er orden, corrida mediana: M<sub>p</sub> 53 % → 23 %) y dos corridas quedan a 1–1,5 s de cumplir, pero 0 de 9 cumplen. No supera al sintonizador por reglas.</td></tr>
-    <tr><td><b>3 · Confiabilidad</b></td><td class="l">Variabilidad alta entre corridas iguales y ≈ 3,3 min por corrida. Los resguardos son indispensables: bloquearon 14 propuestas con M<sub>s</sub> &gt; 3 y ningún controlador peligroso llegó a la planta.</td></tr>
+    <tr><td><b>3 · Confiabilidad</b></td><td class="l">Variabilidad alta entre corridas iguales y ≈ 3,3 min por corrida. Los resguardos son indispensables: con prompt experto bloquearon 14 propuestas con M<sub>s</sub> &gt; 3, y en las ablaciones 16 que habrían inestabilizado el lazo; ninguna llegó a la planta.</td></tr>
   </table>
   <p style="margin-top:22px; font-size:21px; border-left:6px solid var(--own); padding-left:18px"><b>En qué medida:</b> como intérprete y explicador, sí; como optimizador autónomo, un LLM pequeño no alcanza. El valor práctico está en combinarlo con un optimizador numérico y verificación de robustez.</p>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>27</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>28</span></div>
 </section>
 
 <!-- 27 ─────────────────────────── Limitaciones -->
@@ -563,7 +577,7 @@ Before proposing gains, reason step by step:
     <ul class="small">
       <li><b>Un solo modelo:</b> Qwen3-4B local. No compara con un modelo grande en las mismas condiciones; la conclusión vale para modelos pequeños.</li>
       <li><b>Pocas repeticiones:</b> 3 corridas por planta. Suficiente para ver variabilidad, no para intervalos de confianza.</li>
-      <li><b>Un solo prompt:</b> no se ejecutaron las ablaciones (prompt mínimo, planta revelada).</li>
+      <li><b>Dos variantes de prompt:</b> experto y mínimo; no se exploraron otros formatos (p. ej., ejemplos resueltos).</li>
       <li><b>Solo simulación:</b> plantas lineales, sin saturación ni no linealidades; ningún hardware.</li>
     </ul>
     <ul class="small">
@@ -573,7 +587,7 @@ Before proposing gains, reason step by step:
       <li><b>Literatura:</b> reportes con bancos y métricas distintas; los números no son directamente comparables con los míos.</li>
     </ul>
   </div>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>28</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>29</span></div>
 </section>
 
 <!-- 28 ─────────────────────────── Conclusiones y trabajo futuro -->
@@ -584,7 +598,8 @@ Before proposing gains, reason step by step:
       <h2>Conclusiones</h2>
       <ul class="small">
         <li>Ziegler-Nichols confirma lo que dice la literatura: rápido y poco robusto; no cumple en ninguna planta.</li>
-        <li>Un LLM pequeño y local produce justificaciones convincentes, pero no siempre correctas, y no cumple en 10 ensayos.</li>
+        <li>Un LLM pequeño y local produce justificaciones convincentes, pero no siempre correctas, y no cumple en 10 ensayos (0 de 36 corridas).</li>
+        <li>El cuello de botella es el razonamiento del modelo, no la información: revelar G(s) no lo arregla.</li>
         <li>Un sistema de reglas simple es una referencia más exigente que ZN; todo trabajo con LLM debería compararse contra él.</li>
         <li>Desempeño nominal y robustez compiten: el óptimo numérico cumple pero es frágil.</li>
       </ul>
@@ -592,7 +607,7 @@ Before proposing gains, reason step by step:
     <div>
       <h2>Posibles mejoras</h2>
       <ul class="small">
-        <li>Repetir con modelos grandes (Gemini, Claude, GPT) y con ablaciones de prompt e información.</li>
+        <li>Repetir con modelos grandes (Gemini, Claude, GPT) para separar “LLM” de “LLM de 4B”.</li>
         <li>Híbrido: el LLM elige objetivo y región; un optimizador local hace la búsqueda numérica.</li>
         <li>Dar al LLM herramientas (p. ej., gradiente local o sensibilidad de cada métrica a cada ganancia).</li>
         <li>Incluir robustez en la especificación (escenarios con error de modelo).</li>
@@ -600,7 +615,7 @@ Before proposing gains, reason step by step:
       </ul>
     </div>
   </div>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>29</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>30</span></div>
 </section>
 
 <!-- 29 ─────────────────────────── Uso de IA y reproducibilidad -->
@@ -627,7 +642,7 @@ python experiments/compare_methods.py \
       <p class="xsmall" style="margin-top:8px">Logs JSON de cada iteración (prompt, respuesta, métricas) en results/comparison/logs/.</p>
     </div>
   </div>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>30</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>31</span></div>
 </section>
 
 <!-- 30 ─────────────────────────── Bibliografía -->
@@ -656,7 +671,7 @@ python experiments/compare_methods.py \
       </ol>
     </div>
   </div>
-  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>31</span></div>
+  <div class="footer"><span>Miguel Santos · LLM como supervisor de ajuste PID</span><span>32</span></div>
 </section>
 
 <!-- 31 ─────────────────────────── Cierre -->

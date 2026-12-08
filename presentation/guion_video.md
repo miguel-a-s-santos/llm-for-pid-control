@@ -1,6 +1,6 @@
-# Guion del videoinforme (≈ 18 min)
+# Guion del videoinforme (≈ 19 min)
 
-**Diapositivas:** `presentation/slides.pdf` (32 diapositivas). **Ritmo de referencia:** unas 130 palabras por minuto. Los tiempos acumulados están entre corchetes; si vas atrasado, las diapositivas marcadas como *(acortable)* se pueden decir en una sola frase.
+**Diapositivas:** `presentation/slides.pdf` (33 diapositivas). **Ritmo de referencia:** unas 130 palabras por minuto. Los tiempos acumulados están entre corchetes; si vas atrasado, las diapositivas marcadas como *(acortable)* se pueden decir en una sola frase.
 
 Convención para el discurso: cada vez que cambies de **literatura** a **resultado propio**, dilo en voz alta («esto lo reportan los autores» / «esto lo medí yo»). La guía de la materia lo pide de forma explícita.
 
@@ -74,7 +74,7 @@ Convención para el discurso: cada vez que cambies de **literatura** a **resulta
 
 ---
 
-## Bloque 4 · Resultados (≈ 4 min 30 s)
+## Bloque 4 · Resultados (≈ 5 min 15 s)
 
 ### Diapositiva 17 · Línea base [10:15 – 10:45]
 > Primero, la línea base. Ningún método clásico cumple las especificaciones en ninguna planta. Ziegler-Nichols da entre 53 y 68 % de sobreimpulso, como anticipa la literatura; Tyreus-Luyben es robusto pero lento.
@@ -98,42 +98,46 @@ Convención para el discurso: cada vez que cambies de **literatura** a **resulta
 ### Diapositiva 23 · Razonamiento [13:50 – 14:30]
 > Lo interesante es que el error no es de formato. Todas las respuestas fueron JSON válido y con justificaciones que suenan bien. Cuando acierta, el diagnóstico es de manual: "el problema es el sobreimpulso, bajo Kp y Ki y subo Kd". Pero en la térmica dice "Ki es bajo, lo subo", cuando Ki es cuatro veces mayor que el óptimo. Es un diagnóstico convincente y falso. Además, la variabilidad entre corridas iguales es alta, y cada corrida tardó unos tres minutos.
 
-### Diapositiva 24 · Robustez [14:30 – 15:10]
+### Diapositiva 24 · Ablaciones [14:30 – 15:15]
+> También probé si el problema era el prompt o la falta de información. Crucé dos estilos de prompt, el experto y uno mínimo, con dos niveles de información: planta como caja negra o con la función de transferencia revelada. En total, 36 corridas, y ninguna cumple.
+> Lo que más pesa es el prompt experto: con el mínimo, 14 de 18 corridas no mejoran el punto de partida, se rechazan dos de cada tres propuestas, y 16 habrían inestabilizado el lazo si no estuvieran los resguardos. Además propone valores redondos, como Kp igual a 1: está adivinando.
+> Revelar la función de transferencia no ayuda de forma consistente. Mejora la térmica y da la corrida más cercana de todo el experimento, que falla solo por Ms de 2,10. Pero ahí, en vez de bajar un poco la ganancia, sigue subiendo Kd y Ms empeora. Empeora el tercer orden. Mi lectura: el cuello de botella es el razonamiento del modelo, no la información que recibe.
+
+### Diapositiva 25 · Robustez [15:15 – 15:55]
 > Por último, la robustez. El óptimo numérico es el mejor en nominal pero queda justo en el límite de Ms, y con ganancia más 30 % y retardo extra, el tercer orden se vuelve inestable. El LLM hereda la fragilidad de Ziegler-Nichols en la térmica, pero en las otras dos plantas es estable en todos los escenarios. Las reglas son las más robustas, a costa de ser lentas. Cumplir en nominal no alcanza.
 
 ---
 
 ## Bloque 5 · Discusión y cierre (≈ 3 min)
 
-### Diapositiva 25 · Parte 3 [15:10 – 15:15]
+### Diapositiva 26 · Parte 3 [15:55 – 16:00]
 > Paso a la discusión.
 
-### Diapositiva 26 · Literatura frente a resultado propio [15:15 – 16:05]
-> Los trabajos publicados muestran éxitos con modelos grandes, con herramientas de cálculo y con realimentación estructurada. Mis resultados, con un modelo de 4 mil millones de parámetros, muestran 0 de 9.
+### Diapositiva 27 · Literatura frente a resultado propio [16:00 – 16:50]
+> Los trabajos publicados muestran éxitos con modelos grandes, con herramientas de cálculo y con realimentación estructurada. Mis resultados, con un modelo de 4 mil millones de parámetros, muestran 0 de 9 en la configuración principal y 0 de 36 contando las ablaciones.
 > No creo que esto contradiga la literatura: muestra su condición. Lo que funciona es la combinación de un modelo grande, cálculo externo y realimentación. Con el mismo esquema, un modelo pequeño recita bien el conocimiento de manual, pero no lo aplica de forma confiable ni busca bien cuando las especificaciones están en conflicto.
 
-### Diapositiva 27 · Respuesta a la pregunta [16:05 – 16:50]
-> Respondo entonces la pregunta. Interpretación: parcialmente; acierta en el tercer orden y se equivoca de forma sistemática en la térmica. Desempeño: mejora a Ziegler-Nichols y queda cerca en dos corridas, pero no cumple, y no supera a un sintonizador por reglas simple. Confiabilidad: alta variabilidad, y los resguardos fueron indispensables, porque bloquearon catorce propuestas peligrosas.
+### Diapositiva 28 · Respuesta a la pregunta [16:50 – 17:35]
+> Respondo entonces la pregunta. Interpretación: parcialmente; acierta en el tercer orden y se equivoca de forma sistemática en la térmica. Desempeño: mejora a Ziegler-Nichols y queda cerca en dos corridas, pero no cumple, y no supera a un sintonizador por reglas simple. Confiabilidad: alta variabilidad, y los resguardos fueron indispensables: bloquearon todas las propuestas peligrosas, incluidas 16 que habrían inestabilizado el lazo.
 > En resumen: como intérprete y explicador, sí; como optimizador autónomo, un LLM pequeño no alcanza.
 
-### Diapositiva 28 · Limitaciones [16:50 – 17:25]
-> Este trabajo tiene límites claros. Probé un solo modelo, con tres corridas por planta y un solo prompt; las ablaciones no se ejecutaron. Todo es simulación lineal. Las especificaciones las elegí yo, y el "óptimo" es un óptimo local. Y los números de la literatura usan otros bancos de prueba, así que no son directamente comparables con los míos.
+### Diapositiva 29 · Limitaciones [17:35 – 18:10]
+> Este trabajo tiene límites claros. Probé un solo modelo, con tres corridas por configuración y solo dos estilos de prompt. Todo es simulación lineal. Las especificaciones las elegí yo, y el "óptimo" es un óptimo local. Y los números de la literatura usan otros bancos de prueba, así que no son directamente comparables con los míos.
 
-### Diapositiva 29 · Conclusiones y mejoras [17:25 – 18:05]
-> Mis conclusiones: Ziegler-Nichols confirma lo que dice la literatura; un LLM pequeño da justificaciones convincentes pero no siempre correctas; un sistema de reglas simple es una referencia más exigente que Ziegler-Nichols, y cualquier trabajo con LLM debería compararse contra él; y desempeño y robustez compiten.
-> Como mejoras, propongo repetir con modelos grandes y con las ablaciones, un esquema híbrido donde el LLM elige el objetivo y un optimizador hace la búsqueda numérica, e incluir la robustez dentro de la especificación.
+### Diapositiva 30 · Conclusiones y mejoras [18:10 – 18:50]
+> Mis conclusiones: Ziegler-Nichols confirma lo que dice la literatura; un LLM pequeño da justificaciones convincentes pero no siempre correctas, y darle más información no lo arregla; un sistema de reglas simple es una referencia más exigente que Ziegler-Nichols, y cualquier trabajo con LLM debería compararse contra él; y desempeño y robustez compiten.
+> Como mejoras, propongo repetir con modelos grandes, un esquema híbrido donde el LLM elige el objetivo y un optimizador hace la búsqueda numérica, e incluir la robustez dentro de la especificación.
 
-### Diapositiva 30 · Uso de IA y reproducibilidad [18:05 – 18:30]
+### Diapositiva 31 · Uso de IA y reproducibilidad [18:50 – 19:15]
 > Sobre el uso de IA: el LLM supervisor es el objeto de estudio, y además usé un asistente de IA como apoyo para programar, analizar y preparar las diapositivas. Verifiqué las referencias en sus fuentes y todos mis números salen de los archivos de resultados del repositorio, donde también están las instrucciones para reproducirlo.
 
-### Diapositivas 31–32 · Bibliografía y cierre [18:30 – 18:45]
+### Diapositivas 32–33 · Bibliografía y cierre [19:15 – 19:30]
 > Acá está la bibliografía. Muchas gracias.
 
 ---
 
 ## Notas para la grabación
 
-- **Duración total estimada:** ≈ 18 min 45 s. Si las diapositivas *(acortable)* se dicen en una frase, baja a ≈ 17 min.
+- **Duración total estimada:** ≈ 19 min 30 s. Si las diapositivas *(acortable)* se dicen en una frase, baja a ≈ 17 min 45 s.
 - **Antes de grabar:** revisar la diapositiva 9 (fila de Wen et al., 2026). Solo pude confirmar título, autores y revista; no pude leer el texto completo, así que la descripción se limita a lo que dice el título. Si tienes acceso al artículo, conviene agregar una frase sobre su hallazgo principal.
 - **Diapositiva 10:** el resumen de AgenticControl dice 55 % de reducción frente a PIDTuner; la tabla del artículo da ≈ 41 % en el péndulo. Por eso la diapositiva menciona los dos números.
-- **Si agregas las ablaciones** (prompt mínimo y planta revelada): entran como una diapositiva nueva después de la 23 (≈ 40 s más) y cambian la fila «Un solo prompt» de la diapositiva 28.

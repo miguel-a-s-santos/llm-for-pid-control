@@ -1,8 +1,8 @@
 # Presentación (etapa 4)
 
-- `slides.pdf`: diapositivas finales (32, 16:9).
+- `slides.pdf`: diapositivas finales (33, 16:9).
 - `slides.html` + `style.css`: fuente de las diapositivas. Las figuras están en `figs/` (copiadas de `results/`).
-- `guion_video.md`: guion del videoinforme con tiempos por diapositiva (≈ 18 min).
+- `guion_video.md`: guion del videoinforme con tiempos por diapositiva (≈ 19 min).
 
 Regenerar el PDF (requiere Node y Playwright con Chromium):
 
