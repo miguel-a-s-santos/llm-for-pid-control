@@ -1,0 +1,7 @@
+plant,method,runs,success_rate,iterations_to_spec_mean,iterations_to_spec_sd,llm_calls_mean,rejected_mean,clipped_mean,best_violation_mean,best_iae_mean,best_iae_sd,best_kp_cv,tokens_mean,latency_s_mean
+fopdt_thermal,Heurístico (reglas),1,0.0,,,10,0,0,0.6253333333333333,7.427792311349412,,,0,0.0
+fopdt_thermal,LLM lmstudio:qwen/qwen3-4b-2507,3,0.0,,,10,4.666666666666667,0,5.2350700865682045,5.493051890598585,0.0,0.0,34444.666666666664,189.3164727332769
+sopdt_underdamped,Heurístico (reglas),1,0.0,,,10,0,0,0.5450000000000002,2.906794686429819,,,0,0.0
+sopdt_underdamped,LLM lmstudio:qwen/qwen3-4b-2507,3,0.0,,,10,0,0,0.4611247080915923,2.886201797606159,0.5066993622574391,0.019038930680456423,38080,181.10194276665183
+third_order_lag,Heurístico (reglas),1,1.0,6,,6,0,0,0.0,1.8610384306501104,,,0,0.0
+third_order_lag,LLM lmstudio:qwen/qwen3-4b-2507,3,0.0,,,10,0,0,1.1446950522871526,2.097717054048393,0.3560365969665171,0.1925147847109327,40430,213.94511500000954
